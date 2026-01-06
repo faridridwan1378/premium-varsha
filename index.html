@@ -1,0 +1,3819 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Varsha — Toko Online (Mobile)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: rgba(255,255,255,.06);
+      --card2: rgba(255,255,255,.08);
+      --line: rgba(255,255,255,.10);
+      --txt: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+      --muted2: rgba(255,255,255,.5);
+      --brand1: #7c3aed;
+      --brand2: #06b6d4;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    html, body { height: 100%; }
+    body {
+      background:
+        radial-gradient(1200px 700px at 80% -10%, rgba(124,58,237,.35), transparent 60%),
+        radial-gradient(1200px 700px at -10% 10%, rgba(6,182,212,.25), transparent 55%),
+        linear-gradient(180deg, #070b14 0%, #090f1d 40%, #070b14 100%);
+      color: var(--txt);
+    }
+    .glass { background: var(--card); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
+    .glass-2 { background: var(--card2); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); }
+    .soft-shadow { box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+    .ringline { box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+    .no-scrollbar::-webkit-scrollbar { width: 0; height: 0; }
+    .tap { -webkit-tap-highlight-color: transparent; }
+
+    /* Simple skeleton */
+    .sk { background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.12), rgba(255,255,255,.06)); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { 0%{background-position: 0% 0} 100%{background-position: -200% 0} }
+
+    /* Better focus */
+    :focus-visible { outline: 2px solid rgba(6,182,212,.8); outline-offset: 2px; }
+
+    /* Running text (marquee) */
+    .marquee { position: relative; overflow: hidden; }
+    .marquee-track {
+      display: flex;
+      align-items: center;
+      width: max-content;
+      will-change: transform;
+      animation: marquee var(--marquee-duration, 20s) linear infinite;
+    }
+    .marquee-item { white-space: nowrap; padding-right: 2.5rem; }
+    .marquee:hover .marquee-track { animation-play-state: paused; }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track { animation: none; transform: none; }
+    }
+
+    /* Image zoom modal */
+    @keyframes zoomIn {
+      from { transform: scale(.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .zoom-enter { animation: zoomIn .18s ease-out both; }
+    /* Fit image nicely on mobile viewport */
+    .img-fit-vh { max-height: min(70vh, 520px); }
+    @media (max-height: 700px) {
+      .img-fit-vh { max-height: 62vh; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .zoom-enter { animation: none; }
+    }
+
+    /* Sync lamp (Firebase indicator) */
+    .sync-lamp {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.55);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    .sync-lamp.on {
+      background: rgba(34,197,94,.18);
+      border-color: rgba(34,197,94,.35);
+      color: rgba(34,197,94,.95);
+      box-shadow:
+        0 0 0 4px rgba(34,197,94,.08),
+        inset 0 0 0 1px rgba(34,197,94,.18);
+    }
+  </style>
+</head>
+<body class="min-h-full antialiased selection:bg-cyan-500/30 selection:text-white">
+  <div id="app" class="min-h-screen">
+    <!-- Top bar -->
+    <header class="sticky top-0 z-40">
+      <div class="mx-auto max-w-md px-4 pt-4">
+        <div class="glass soft-shadow rounded-2xl px-4 py-3 flex items-center gap-3">
+          <button id="logoBox" class="tap size-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-400 flex items-center justify-center ringline relative overflow-hidden" aria-label="Logo toko">
+            <img id="storeLogoImg" class="absolute inset-0 w-full h-full object-cover hidden" alt="Logo" />
+            <span id="storeLogoText" class="font-black tracking-tight">V</span>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <h1 id="storeName" class="font-semibold truncate">Varsha</h1>
+              <span id="syncBadge" class="sync-lamp" role="img" aria-label="Sync: Local" title="Sync: Local">
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2a7 7 0 0 0-4 12c.6.6 1 1.5 1 2h6c0-.5.4-1.4 1-2a7 7 0 0 0-4-12z" />
+                  <path d="M9 18h6" />
+                  <path d="M10 22h4" />
+                </svg>
+              </span>
+            </div>
+            <p id="storeTagline" class="text-xs text-white/60 truncate">Premium mobile-first store</p>
+          </div>
+          <button id="btnOpenSettings" class="tap hidden text-xs px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">Settings</button>
+          <button id="btnHeaderLogout" class="tap hidden text-xs px-2.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/20 border border-red-400/20 text-red-200">Logout</button>
+          <button id="btnHeaderReload" class="tap text-xs px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Reload</button>
+          <button id="btnAccount" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">Masuk</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main class="mx-auto max-w-md px-4 pb-24">
+      <!-- Hero -->
+      <section class="mt-4">
+        <div class="glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="relative">
+            <img id="heroImage" alt="Promo" class="w-full h-44 object-cover opacity-90" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=70" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-4">
+              <div class="flex items-end justify-between gap-3">
+                <div class="min-w-0">
+                  <p id="heroBadge" class="inline-flex items-center gap-2 text-[11px] bg-white/10 border border-white/15 px-2 py-1 rounded-full text-white/80">Promo Hari Ini</p>
+                  <h2 id="heroTitle" class="mt-2 font-semibold text-lg leading-tight">Diskon spesial untuk pelanggan baru</h2>
+                  <p id="heroSubtitle" class="text-xs text-white/70 mt-1">Belanja cepat, checkout rapi, tracking jelas.</p>
+                </div>
+                <button id="heroCta" class="tap shrink-0 px-3 py-2 rounded-xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold text-xs">Belanja</button>
+              </div>
+            </div>
+          </div>
+          <div class="px-4 py-3 border-t border-white/10">
+            <div id="storeHighlights" class="marquee rounded-2xl bg-white/5 border border-white/10 px-3 py-2">
+              <!-- running text -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Views -->
+      <section class="mt-4" id="viewHome">
+        <div class="glass rounded-3xl p-4">
+          <!-- search + filter -->
+          <div class="flex gap-2">
+            <div class="flex-1">
+              <label class="text-[11px] text-white/60">Cari produk</label>
+              <div class="mt-1 flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/5 border border-white/10">
+                <svg class="size-4 text-white/60" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input id="searchInput" class="w-full bg-transparent outline-none text-sm placeholder:text-white/40" placeholder="Nama produk, kategori..." />
+                <button id="btnClearSearch" class="tap hidden text-[11px] px-2 py-1 rounded-lg bg-white/10 border border-white/10">Reset</button>
+              </div>
+            </div>
+            <div class="w-[7.25rem]">
+              <label class="text-[11px] text-white/60">Urutkan</label>
+              <select id="sortSelect" class="mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
+                <option value="featured">Unggulan</option>
+                <option value="priceAsc">Harga ↑</option>
+                <option value="priceDesc">Harga ↓</option>
+                <option value="newest">Terbaru</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] text-white/60">Filter kategori</p>
+              <button id="btnRefresh" class="tap text-[11px] px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-white/70">Sync</button>
+            </div>
+            <div id="categoryChips" class="mt-2 flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Menu promo -->
+          <div class="mt-3">
+            <p class="text-[11px] text-white/60">Menu harga promo</p>
+            <div class="mt-2 flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button id="promoAll" class="tap shrink-0 text-xs px-3 py-2 rounded-2xl border bg-white/10 border-white/15 text-white">Semua</button>
+              <button id="promoOnly" class="tap shrink-0 text-xs px-3 py-2 rounded-2xl border bg-white/5 border-white/10 text-white/70 hover:bg-white/10">Harga Promo</button>
+            </div>
+            <p class="text-[11px] text-white/45 mt-2">Tips: produk dianggap promo jika “Harga Promo” lebih kecil dari harga normal.</p>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <h3 class="font-semibold">Katalog Produk</h3>
+              <p id="productCount" class="text-xs text-white/60">Memuat...</p>
+            </div>
+            <button id="btnAdmin" class="tap hidden text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">Admin</button>
+          </div>
+
+          <div id="productGrid" class="mt-3 grid grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <section class="mt-4 hidden" id="viewCart">
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="font-semibold">Keranjang</h3>
+              <p class="text-xs text-white/60">Keranjang terpisah untuk tiap customer.</p>
+            </div>
+            <button id="btnClearCart" class="tap text-xs px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white/70">Kosongkan</button>
+          </div>
+          <div id="cartList" class="mt-3 space-y-3"></div>
+
+          <div class="mt-4 rounded-2xl bg-white/5 border border-white/10 p-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-white/70">Subtotal</span>
+              <span id="cartSubtotal" class="font-semibold">Rp0</span>
+            </div>
+            <div class="flex items-center justify-between text-sm mt-2">
+              <span class="text-white/70">Biaya pengiriman</span>
+              <span id="cartFee" class="font-semibold">—</span>
+            </div>
+            <div class="h-px bg-white/10 my-3"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-white/70">Total</span>
+              <span id="cartTotal" class="font-bold text-lg">Rp0</span>
+            </div>
+            <button id="btnCheckout" class="tap mt-3 w-full py-3 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold">Checkout & Buat Pesanan</button>
+            <p class="text-[11px] text-white/55 mt-2">Biaya pengiriman akan diisi admin setelah pesanan dibuat. Checkout membutuhkan login.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-4 hidden" id="viewOrders">
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-semibold">Pesanan Saya</h3>
+              <p class="text-xs text-white/60">6 status, tracking, dan pembatalan dengan alasan (hanya saat Menunggu Pembayaran).</p>
+            </div>
+            <select id="orderFilter" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
+              <option value="all">Semua</option>
+              <option value="Menunggu Pembayaran">Menunggu Pembayaran</option>
+              <option value="Diproses">Diproses</option>
+              <option value="Dikemas">Dikemas</option>
+              <option value="Dikirim">Dikirim</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+          <div id="ordersList" class="mt-3 space-y-3"></div>
+          <div id="ordersEmpty" class="hidden mt-4 text-sm text-white/60">Belum ada pesanan. Checkout dari keranjang untuk membuat pesanan.</div>
+        </div>
+      </section>
+
+      <section class="mt-4 hidden" id="viewProfile">
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="font-semibold">Profil</h3>
+              <p id="profileSub" class="text-xs text-white/60">Informasi akun & toko.</p>
+            </div>
+            <button id="btnLogout" class="tap hidden text-xs px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white/70">Keluar</button>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Akun</p>
+              <div class="mt-2 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <p id="userName" class="font-medium">Guest</p>
+                  <p id="userEmail" class="text-xs text-white/60 break-words">Masuk untuk pengalaman lengkap.</p>
+                  <div id="userUidRow" class="hidden mt-2">
+                    <p class="text-[11px] text-white/50">UID</p>
+                    <div class="mt-1 flex items-center gap-2">
+                      <code id="userUid" class="text-[11px] px-2 py-1 rounded-xl bg-black/30 border border-white/10 text-white/70 truncate max-w-[11rem]"></code>
+                      <button id="btnCopyUid" class="tap text-[11px] px-2.5 py-2 rounded-xl bg-white/10 border border-white/10">Copy</button>
+                    </div>
+                    <p class="text-[11px] text-white/45 mt-1">Gunakan UID ini untuk set admin di Firestore: users/{uid} → role: "admin"</p>
+                  </div>
+                </div>
+                <button id="btnLoginInline" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">Masuk / Daftar</button>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <div class="flex items-center justify-between gap-3">
+                <p class="text-xs text-white/60">Profil Toko</p>
+                <div id="profileLogoWrap" class="hidden items-center gap-2">
+                  <img id="profileLogoImg" class="size-8 rounded-xl object-cover ringline" alt="Logo" />
+                </div>
+              </div>
+              <p id="storeDesc" class="mt-2 text-sm">—</p>
+              <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-white/70">
+                <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                  <p class="text-white/50">Alamat</p>
+                  <p id="storeAddress" class="mt-1">—</p>
+                </div>
+                <div class="rounded-xl bg-white/5 border border-white/10 p-2">
+                  <p class="text-white/50">Jam Operasional</p>
+                  <p id="storeHours" class="mt-1">—</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Sosial Media</p>
+              <div id="socialLinks" class="mt-2 flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Rekening Bank</p>
+              <div id="bankList" class="mt-2 space-y-2"></div>
+            </div>
+
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">WhatsApp</p>
+              <div class="mt-2 flex items-center justify-between gap-3">
+                <div>
+                  <p id="waNumber" class="text-sm font-medium">—</p>
+                  <p class="text-xs text-white/60">Gunakan tombol WhatsApp pada detail pesanan untuk konfirmasi otomatis. Format nomor: 08xxxx.</p>
+                </div>
+                <a id="btnChatWA" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10" href="#" target="_blank" rel="noopener">Chat</a>
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Aplikasi</p>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <p class="text-xs text-white/60">Mode sync</p>
+                <div class="flex gap-2">
+                  <button id="btnOpenSettingsInline" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">Firebase / Local</button>
+                  <button id="btnReloadApp" class="tap text-xs px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Reload</button>
+                </div>
+              </div>
+              <p class="text-[11px] text-white/50 mt-2">Aplikasi ini siap Firebase. Tambahkan konfigurasi Firebase pada Settings untuk realtime sync lintas perangkat.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-4 hidden" id="viewAdmin">
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-semibold">Panel Admin</h3>
+              <p class="text-xs text-white/60">Kelola produk, banner, profil toko, pesanan, export & bulk upload.</p>
+            </div>
+            <button id="btnAdminClose" class="tap text-xs px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white/70">Tutup</button>
+          </div>
+
+          <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+            <button data-admin-tab="products" class="adminTab tap px-3 py-2 rounded-xl bg-white/10 border border-white/10 text-xs">Produk</button>
+            <button data-admin-tab="orders" class="adminTab tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70">Pesanan</button>
+            <button data-admin-tab="branding" class="adminTab tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70">Banner & Profil</button>
+            <button data-admin-tab="export" class="adminTab tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70">Export</button>
+          </div>
+
+          <!-- Products tab -->
+          <div id="adminProducts" class="mt-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs text-white/60">Manajemen Produk</p>
+                <p class="text-sm font-medium">Tambah, edit, hapus, bulk upload</p>
+              </div>
+              <div class="flex gap-2">
+                <button id="btnBulkUpload" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 border border-white/10">Bulk</button>
+                <button id="btnNewProduct" class="tap text-xs px-3 py-2 rounded-xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold">+ Produk</button>
+              </div>
+            </div>
+            <div class="mt-3">
+              <input id="adminProductSearch" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Cari produk (admin)..." />
+            </div>
+            <div id="adminProductList" class="mt-3 space-y-2"></div>
+          </div>
+
+          <!-- Orders tab -->
+          <div id="adminOrders" class="mt-4 hidden">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs text-white/60">Manajemen Pesanan</p>
+                <p class="text-sm font-medium">Update status, tracking, pembatalan</p>
+              </div>
+              <select id="adminOrderFilter" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
+                <option value="all">Semua</option>
+                <option value="Menunggu Pembayaran">Menunggu Pembayaran</option>
+                <option value="Diproses">Diproses</option>
+                <option value="Dikemas">Dikemas</option>
+                <option value="Dikirim">Dikirim</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Dibatalkan">Dibatalkan</option>
+              </select>
+            </div>
+            <div id="adminOrdersList" class="mt-3 space-y-2"></div>
+          </div>
+
+          <!-- Branding tab -->
+          <div id="adminBranding" class="mt-4 hidden">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-sm font-medium">Hero / Promo Banner</p>
+              <p class="text-xs text-white/60">Customizable: image, badge, judul, subtitle, CTA.</p>
+              <div class="mt-3 grid grid-cols-1 gap-2">
+                <label class="text-xs text-white/60">Image URL</label>
+                <input id="heroImageInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://..." />
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs text-white/60">Badge</label>
+                    <input id="heroBadgeInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Promo" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-white/60">CTA Label</label>
+                    <input id="heroCtaInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Belanja" />
+                  </div>
+                </div>
+                <label class="text-xs text-white/60">Judul</label>
+                <input id="heroTitleInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Judul promo" />
+                <label class="text-xs text-white/60">Subtitle</label>
+                <input id="heroSubtitleInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Deskripsi singkat" />
+                <button id="btnSaveHero" class="tap mt-2 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Simpan Banner</button>
+              </div>
+            </div>
+
+            <div class="mt-3 rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-sm font-medium">Profil Toko</p>
+              <div class="mt-3 grid grid-cols-1 gap-2">
+                <label class="text-xs text-white/60">Logo URL (opsional)</label>
+                <input id="storeLogoInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://..." />
+                <p class="text-[11px] text-white/45">Jika kosong, logo akan memakai inisial dari nama toko.</p>
+                <label class="text-xs text-white/60">Nama Toko</label>
+                <input id="storeNameInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" />
+                <label class="text-xs text-white/60">Tagline</label>
+                <input id="storeTaglineInput" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" />
+                <label class="text-xs text-white/60">Running Text (teks berjalan)</label>
+                <textarea id="storeRunningTextInput" rows="2" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Contoh: Harga promo harian • Pengiriman cepat • Packing aman • Produk segar"></textarea>
+                <p class="text-[11px] text-white/45">Gunakan pemisah • agar terlihat rapi pada running text.</p>
+                <label class="text-xs text-white/60">Deskripsi</label>
+                <textarea id="storeDescInput" rows="3" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs text-white/60">Alamat</label>
+                    <input id="storeAddressInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-white/60">Jam Operasional</label>
+                    <input id="storeHoursInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Senin–Minggu 09.00–21.00" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs text-white/60">WhatsApp (format 08...)</label>
+                    <input id="storeWaInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="0812..." />
+                  </div>
+                  <div>
+                    <label class="text-xs text-white/60">Instagram URL</label>
+                    <input id="storeIgInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://instagram.com/..." />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="text-xs text-white/60">TikTok URL</label>
+                    <input id="storeTtInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://tiktok.com/@..." />
+                  </div>
+                  <div>
+                    <label class="text-xs text-white/60">Website URL</label>
+                    <input id="storeWebInput" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://..." />
+                  </div>
+                </div>
+                <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-xs text-white/60">Rekening Bank</p>
+                    <button id="btnAddBankRow" class="tap text-[11px] px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10">+ Tambah</button>
+                  </div>
+                  <div id="bankEditor" class="mt-2 space-y-2"></div>
+                  <details class="mt-2">
+                    <summary class="text-[11px] text-white/60 cursor-pointer select-none">Import dari JSON (opsional)</summary>
+                    <p class="text-[11px] text-white/45 mt-2">Untuk kompatibilitas data lama. Format: [{"bank":"BCA","name":"Nama","number":"123"}]</p>
+                    <textarea id="storeBanksJsonImport" rows="4" class="mt-2 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder='[{"bank":"BCA","name":"Varsha","number":"1234567890"}]'></textarea>
+                    <button id="btnImportBanksJson" class="tap mt-2 w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Import JSON ke Kolom</button>
+                  </details>
+                </div>
+                <button id="btnSaveStore" class="tap mt-2 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Simpan Profil</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export tab -->
+          <div id="adminExport" class="mt-4 hidden">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-sm font-medium">Export Excel</p>
+              <p class="text-xs text-white/60">Export produk & pesanan ke .xlsx.</p>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <button id="btnExportProducts" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Export Produk</button>
+                <button id="btnExportOrders" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Export Pesanan</button>
+              </div>
+            </div>
+
+            <div class="mt-3 rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-sm font-medium">Bulk Upload Produk</p>
+              <p class="text-xs text-white/60">Gunakan menu Bulk pada tab Produk (CSV/JSON). Export bisa jadi template.</p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <div class="mt-6 text-center text-[11px] text-white/40">
+        <p>Varsha Online Store — demo SPA. Untuk realtime lintas perangkat, tambahkan Firebase config pada Settings.</p>
+      </div>
+    </main>
+
+    <!-- Bottom nav (mobile) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-50">
+      <div class="mx-auto max-w-md px-4 pb-4">
+        <div class="glass soft-shadow rounded-2xl p-2 grid grid-cols-4 gap-2">
+          <button data-nav="home" class="navBtn tap rounded-xl px-3 py-2 text-xs bg-white/10 border border-white/10">Home</button>
+          <button data-nav="cart" class="navBtn tap rounded-xl px-3 py-2 text-xs bg-white/5 border border-white/10 text-white/70 flex items-center justify-center gap-2">
+            <span>Keranjang</span>
+            <span id="cartBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-cyan-400 text-slate-950 font-bold">0</span>
+          </button>
+          <button data-nav="orders" class="navBtn tap rounded-xl px-3 py-2 text-xs bg-white/5 border border-white/10 text-white/70">Pesanan</button>
+          <button data-nav="profile" class="navBtn tap rounded-xl px-3 py-2 text-xs bg-white/5 border border-white/10 text-white/70">Profil</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] hidden">
+      <div class="glass-2 soft-shadow rounded-2xl px-4 py-3 text-sm border border-white/15">
+        <p id="toastMsg">—</p>
+      </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modalBackdrop" class="fixed inset-0 z-[70] hidden">
+      <div class="absolute inset-0 bg-black/65"></div>
+      <div class="absolute inset-0 p-4 flex items-end sm:items-center justify-center">
+
+        <!-- Auth modal -->
+        <div id="authModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Masuk / Daftar</p>
+              <p class="text-xs text-white/60">Firebase Auth (jika aktif) atau demo local.</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Mode</p>
+              <div class="mt-2 flex items-center justify-between">
+                <p id="authMode" class="text-sm font-medium">Local</p>
+                <button id="btnOpenSettingsFromAuth" class="tap text-xs px-3 py-2 rounded-xl bg-white/10 border border-white/10">Setup Firebase</button>
+              </div>
+              <p class="text-[11px] text-white/50 mt-2">Admin demo (mode local): admin@varsha.local / admin123</p>
+              <p class="text-[11px] text-white/50 mt-2">Jika login/daftar gagal saat mode Firebase: pastikan provider <span class="text-white/70">Email/Password</span> sudah Enable (dipakai untuk customer via <span class="text-white/70">Nomor HP + PIN</span> dan juga untuk admin). Pastikan juga domain Anda ada di <span class="text-white/70">Authorized domains</span>.</p>
+              <p class="text-[11px] text-white/50 mt-2">Jika muncul error <span class="text-white/70">api-key-not-valid</span>: config yang ditempel biasanya masih template atau API key dibatasi. Ambil config asli dari Firebase Console → Project settings → Your apps (Web), dan cek API key restriction (Google Cloud Console → Credentials → API key).</p>
+            </div>
+
+            <div class="flex gap-2">
+              <button id="authTabCustomer" class="authTab tap flex-1 py-2.5 rounded-2xl bg-white/10 border border-white/10 text-sm">Customer (No HP)</button>
+              <button id="authTabAdmin" class="authTab tap flex-1 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70">Admin (Email)</button>
+            </div>
+
+            <!-- Customer login/register: Phone-only -->
+            <div id="authCustomerBox" class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Customer</p>
+              <div class="mt-2 grid grid-cols-1 gap-2">
+                <label class="text-xs text-white/60">Nomor HP (format 08...)</label>
+                <input id="authPhone" inputmode="numeric" autocomplete="tel" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="0812xxxx" />
+
+                <label class="text-xs text-white/60">PIN (4–6 digit)</label>
+                <input id="authPin" type="password" inputmode="numeric" autocomplete="current-password" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="1234" />
+                <p class="text-[11px] text-white/45">Gunakan PIN sederhana (angka). Jangan gunakan PIN rekening.</p>
+
+                <p class="text-[11px] text-white/50">Login customer cukup masukkan <span class="text-white/80">Nomor HP + PIN</span>. Untuk <span class="text-white/80">Daftar</span>, isi juga <span class="text-white/80">Nama</span> & <span class="text-white/80">Alamat</span>.</p>
+
+                <div id="authCustomerRegFields" class="hidden grid grid-cols-1 gap-2 mt-2">
+                  <label class="text-xs text-white/60">Nama</label>
+                  <input id="authCustomerName" autocomplete="name" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Nama lengkap" />
+                  <p class="text-[11px] text-white/45">Nama dipakai untuk checkout & informasi pesanan.</p>
+
+                  <label class="text-xs text-white/60">Alamat</label>
+                  <textarea id="authCustomerAddress" rows="2" autocomplete="street-address" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Alamat lengkap (rumah, RT/RW, kelurahan, kecamatan, kota)"></textarea>
+                  <p class="text-[11px] text-white/45">Alamat akan otomatis terisi saat checkout (bisa diedit saat checkout).</p>
+                </div>
+
+                <div id="authActions" class="grid grid-cols-2 gap-2 mt-2">
+                  <button id="btnLogin" class="tap py-2.5 rounded-2xl bg-white/10 border border-white/10 text-sm">Masuk</button>
+                  <button id="btnRegister" class="tap py-2.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70">Daftar</button>
+                </div>
+
+                <p id="authCustomerHint" class="text-[11px] text-white/50 mt-2">Mode Local: customer login Nomor HP + PIN disimpan di perangkat ini (demo). Mode Firebase: customer login tetap Nomor HP + PIN (tanpa OTP) menggunakan Firebase Email/Password berbasis email internal dari nomor HP.</p>
+              </div>
+            </div>
+
+            <!-- Admin login/register: Email/Password -->
+            <div id="authAdminBox" class="hidden rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Admin</p>
+              <div class="mt-2 grid grid-cols-1 gap-2">
+                <label class="text-xs text-white/60">Email</label>
+                <input id="authEmailAdmin" type="email" autocomplete="email" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="admin@email.com" />
+                <label class="text-xs text-white/60">Password</label>
+                <input id="authPassAdmin" type="password" autocomplete="current-password" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="••••••••" />
+                <div id="authActionsAdmin" class="grid grid-cols-2 gap-2">
+                  <button id="btnLoginAdmin" class="tap py-2.5 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold">Masuk</button>
+                  <button id="btnRegisterAdmin" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10">Daftar</button>
+                </div>
+                <p class="text-[11px] text-white/50">Catatan: untuk menjadi admin di Firebase, set role di Firestore: users/{uid} → role: "admin".</p>
+              </div>
+            </div>
+
+            <div id="adminLoginHelper" class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Admin</p>
+              <div id="adminLocalQuick" class="mt-2 hidden">
+                <p class="text-[11px] text-white/60">Mode Local: gunakan akun demo admin.</p>
+                <button id="btnLoginAdminDemo" class="tap mt-2 w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Login Admin Demo</button>
+                <p class="text-[11px] text-white/45 mt-2">Credential: admin@varsha.local / admin123</p>
+              </div>
+              <div id="adminFirebaseHowto" class="mt-2 hidden">
+                <p class="text-[11px] text-white/60 leading-relaxed">Mode Firebase: buat akun (daftar/login), lalu set role admin di Firestore: <span class="text-white/80">users/{uid}</span> → <span class="text-white/80">role: "admin"</span>.</p>
+                <p class="text-[11px] text-white/45 mt-2">Tips: setelah login, buka menu Profil untuk melihat UID akun dan copy UID.</p>
+              </div>
+            </div>
+
+            <div id="authErrorBox" class="hidden rounded-2xl bg-red-500/10 border border-red-400/20 p-3">
+              <p class="text-xs font-semibold text-red-200">Error terakhir</p>
+              <p id="authErrorText" class="text-[11px] text-red-200/80 mt-1 break-words">—</p>
+              <p class="text-[11px] text-red-200/60 mt-2">Tip: jika pakai Firebase, pastikan provider <span class="text-red-100/90">Email/Password</span> sudah Enable (dipakai untuk customer via <span class="text-red-100/90">Nomor HP + PIN</span> dan juga untuk admin). Pastikan domain Anda ada di Authorized domains (jangan pakai file://).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings modal -->
+        <div id="settingsModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Settings — Firebase</p>
+              <p class="text-xs text-white/60">Tempel Firebase config JSON (Web app) untuk realtime sync.</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Firebase Config (JSON)</p>
+              <textarea id="firebaseConfigInput" rows="9" class="mt-2 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"...","measurementId":"..."}'></textarea>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <button id="btnSaveFirebase" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10">Simpan</button>
+                <button id="btnDisableFirebase" class="tap py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Nonaktifkan</button>
+              </div>
+              <button id="btnFillFirebaseTemplate" class="tap mt-2 w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Isi Template Config Standar</button>
+              <button id="btnReloadNow" class="tap mt-2 w-full py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white/70">Reload Aplikasi</button>
+              <p class="text-[11px] text-white/50 mt-2">Ambil config dari Firebase Console → Project settings → Your apps (Web). Catatan: butuh Firestore + Auth aktif. Koleksi: products, orders, carts, users, settings. Rules harus disesuaikan.</p>
+              <p class="text-[11px] text-white/50 mt-2">Jika registrasi/login tidak berfungsi: pastikan <span class="text-white/70">Authentication → Sign-in method → Email/Password</span> sudah aktif dan domain Anda ditambahkan ke <span class="text-white/70">Authorized domains</span>.</p>
+
+              <details class="mt-3">
+                <summary class="text-[11px] text-white/70 cursor-pointer select-none">Firestore Rules (Role-based) — sesuai aplikasi (klik untuk buka)</summary>
+                <p class="text-[11px] text-white/50 mt-2">Admin ditentukan oleh dokumen <span class="text-white/70">users/{uid}</span> dengan field <span class="text-white/70">role: &quot;admin&quot;</span>. Cara cepat: login dulu → buka Profil → copy UID → buat dokumen users/{uid} di Firestore Console dengan role "admin". Customer hanya bisa membaca produk &amp; settings, membuat order miliknya, dan membatalkan hanya saat <span class="text-white/70">Menunggu Pembayaran</span>.</p>
+                <div class="mt-2 grid grid-cols-2 gap-2">
+                  <button id="btnCopyRules" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Copy Rules</button>
+                  <button id="btnCopyRulesLite" class="tap py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-white/70">Copy Rules (Dev)</button>
+                </div>
+                <pre id="firestoreRulesPre" class="mt-2 text-[11px] leading-relaxed whitespace-pre-wrap bg-black/30 border border-white/10 rounded-2xl p-3 overflow-auto max-h-72"></pre>
+                <p class="text-[11px] text-white/45 mt-2">Tip: gunakan Rules (Dev) hanya untuk testing (lebih longgar). Untuk produksi, pakai Rules utama (Role-based) + pastikan dokumen user admin dibuat manual via Console / Cloud Function.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <!-- Checkout modal -->
+        <div id="checkoutModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Checkout</p>
+              <p class="text-xs text-white/60">Buat pesanan dengan tracking & status.</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="grid grid-cols-1 gap-2">
+              <label class="text-xs text-white/60">Nama penerima</label>
+              <input id="shipName" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Nama lengkap" />
+              <label class="text-xs text-white/60">Alamat pengiriman</label>
+              <textarea id="shipAddress" rows="3" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Alamat lengkap" ></textarea>
+              <label class="text-xs text-white/60">Catatan (opsional)</label>
+              <input id="orderNote" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Misal: warna, ukuran, patokan" />
+            </div>
+            <button id="btnPlaceOrder" class="tap w-full py-3 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold">Buat Pesanan</button>
+            <p class="text-[11px] text-white/50">Status awal: Menunggu Pembayaran. Biaya pengiriman akan ditentukan admin setelah pesanan dibuat (total dapat berubah).</p>
+          </div>
+        </div>
+
+        <!-- Order detail modal -->
+        <div id="orderDetailModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Detail Pesanan</p>
+              <p id="orderDetailSub" class="text-xs text-white/60">—</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div id="orderDetailBody" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Cancel modal -->
+        <div id="cancelModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Batalkan Pesanan</p>
+              <p id="cancelSub" class="text-xs text-white/60">—</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <label class="text-xs text-white/60">Alasan pembatalan</label>
+            <textarea id="cancelReason" rows="3" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Contoh: salah alamat, berubah pikiran, dll"></textarea>
+            <button id="btnConfirmCancel" class="tap w-full py-3 rounded-2xl bg-red-500 text-white font-semibold">Konfirmasi Pembatalan</button>
+            <p class="text-[11px] text-white/50">Pembatalan akan mengubah status menjadi Dibatalkan dan menyimpan alasan.</p>
+          </div>
+        </div>
+
+        <!-- Product modal (admin) -->
+        <div id="productModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p id="productModalTitle" class="text-sm font-semibold">Produk</p>
+              <p class="text-xs text-white/60">Tambah/edit produk</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <input id="prodId" type="hidden" />
+            <div class="grid grid-cols-1 gap-2">
+              <label class="text-xs text-white/60">Nama</label>
+              <input id="prodName" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs text-white/60">Kategori</label>
+                  <input id="prodCategory" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Fruits" />
+                </div>
+                <div>
+                  <label class="text-xs text-white/60">Harga Normal (Rp)</label>
+                  <input id="prodPrice" type="number" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="99000" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs text-white/60">Harga Promo (Rp)</label>
+                  <input id="prodPromoPrice" type="number" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="89000" />
+                </div>
+                <div>
+                  <label class="text-xs text-white/60">Stok</label>
+                  <input id="prodStock" type="number" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="10" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-xs text-white/60">Aktif</label>
+                  <select id="prodActive" class="w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
+                    <option value="true">Ya</option>
+                    <option value="false">Tidak</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-white/60">Promo berlaku?</label>
+                  <p class="text-[11px] text-white/45 mt-2">Promo aktif jika Harga Promo < Harga Normal</p>
+                </div>
+              </div>
+              <label class="text-xs text-white/60">Image URL</label>
+              <input id="prodImage" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="https://..." />
+              <label class="text-xs text-white/60">Deskripsi</label>
+              <textarea id="prodDesc" rows="3" class="text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2"></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSaveProduct" class="tap py-2.5 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold">Simpan</button>
+              <button id="btnDeleteProduct" class="tap py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk upload modal -->
+        <div id="bulkModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold">Bulk Upload Produk</p>
+              <p class="text-xs text-white/60">CSV/JSON → akan merge berdasarkan id (atau buat baru).</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4 space-y-3">
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Upload file CSV</p>
+              <input id="bulkFile" type="file" accept=".csv" class="mt-2 block w-full text-xs" />
+              <p class="text-[11px] text-white/50 mt-2">Header CSV: id(optional), name, category, price, promoPrice(optional), image, description, stock, active(optional)</p>
+            </div>
+            <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+              <p class="text-xs text-white/60">Atau paste JSON array</p>
+              <textarea id="bulkJson" rows="6" class="mt-2 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder='[{"name":"Apel","category":"Fruits","price":42000,"promoPrice":39000,"image":"https://..."}]'></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnRunBulk" class="tap py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10">Proses</button>
+              <button id="btnDownloadTemplate" class="tap py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Template CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Image preview modal -->
+        <div id="imageModal" class="hidden w-full max-w-md glass soft-shadow rounded-3xl overflow-hidden">
+          <div class="p-3 border-b border-white/10 flex items-center justify-between">
+            <div class="min-w-0">
+              <p id="imageModalTitle" class="text-sm font-semibold truncate">Preview</p>
+              <p class="text-[11px] text-white/60">Tap di luar gambar untuk menutup</p>
+            </div>
+            <button class="tap px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white/70" data-close-modal>Close</button>
+          </div>
+          <div class="p-4">
+            <div class="rounded-3xl overflow-auto ringline bg-black/20 img-fit-vh">
+              <img id="imageModalImg" alt="Preview" class="w-full img-fit-vh object-contain zoom-enter select-none" style="transform-origin: center center;" src="" />
+            </div>
+            <div class="mt-3 flex gap-2">
+              <a id="imageModalOpen" class="tap flex-1 text-center py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm" href="#" target="_blank" rel="noopener">Buka</a>
+              <button id="imageModalSaveHint" class="tap py-2.5 px-3 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70">Zoom</button>
+            </div>
+            <p class="text-[11px] text-white/45 mt-2">Tip: gunakan pinch-zoom di browser saat membuka gambar di tab baru.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    /**
+     * Varsha Online Store — Single Page App
+     * Features:
+     * - Product catalog with images, category filter, search, sorting
+     * - Price promo + promo menu filter
+     * - Customer registration/login (Firebase Auth if configured; fallback local demo)
+     * - Per-customer cart
+     * - Order system with tracking, 6 statuses, cancellation with reason
+     * - Admin panel: products CRUD, bulk upload, banner/profile settings, order management
+     * - Realtime sync: Firebase Firestore onSnapshot OR local BroadcastChannel fallback
+     * - Export Excel via SheetJS
+     */
+
+    // ---------- Utilities ----------
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+    const fmtRp = (n) => {
+      const v = Number(n || 0);
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(v);
+    };
+    const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+    const now = () => new Date().toISOString();
+    const uid = () => (crypto?.randomUUID?.() || ('id_' + Math.random().toString(16).slice(2) + '_' + Date.now().toString(16)));
+    const safeJsonParse = (s, fallback=null) => { try { return JSON.parse(s); } catch { return fallback; } };
+
+    // Accept Firebase Console snippet formats too (not only pure JSON)
+    // Supports pasting:
+    //   const firebaseConfig = { ... };
+    //   var firebaseConfig = { ... };
+    //   { ... }
+    function parseFirebaseConfig(raw) {
+      let s = String(raw || '').trim();
+      if (!s) return null;
+
+      // Remove markdown code fences if user pasted them
+      s = s.replace(/^```[a-zA-Z]*\n?/, '').replace(/```\s*$/, '').trim();
+
+      // Extract first {...} block if there is surrounding JS code
+      const m = s.match(/\{[\s\S]*\}/);
+      if (m) s = m[0];
+
+      // Remove trailing commas (JSON doesn't allow it)
+      s = s.replace(/,\s*([}\]])/g, '$1');
+
+      // Try strict JSON first
+      try { return JSON.parse(s); } catch {}
+
+      // Fallback: parse as JS object literal (handles single quotes, etc.)
+      try {
+        // eslint-disable-next-line no-new-func
+        return (new Function('return (' + s + ')'))();
+      } catch {
+        return null;
+      }
+    }
+
+    const debounce = (fn, ms=250) => { let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); }; };
+
+    // Sync indicator (lamp icon)
+    function updateSyncLamp() {
+      const el = $('#syncBadge');
+      if (!el) return;
+      const on = store?.mode === 'firebase';
+      el.classList.toggle('on', !!on);
+      const label = on ? 'Sync: Firebase' : 'Sync: Local';
+      el.setAttribute('aria-label', label);
+      el.setAttribute('title', label);
+    }
+
+    // Better error messages (Firebase/Auth/Firestore)
+    function humanizeError(err) {
+      const code = String(err?.code || '').trim();
+      const raw = String(err?.message || '').trim();
+
+      // Normalize some weird auth codes that include dots/spaces
+      const codeNorm = code.toLowerCase();
+
+      // Special-case: provider not enabled
+      if (codeNorm === 'auth/operation-not-allowed') {
+        return 'Metode login Email/Password belum diaktifkan. Buka Firebase Console → Authentication → Sign-in method → Email/Password → Enable.';
+      }
+
+      const map = {
+        'auth/phone-not-registered': 'Nomor HP belum terdaftar. Silakan klik Daftar dulu.',
+        'auth/invalid-pin': 'PIN tidak valid. Gunakan 4–6 digit angka.',
+        'auth/invalid-phone-pin': 'Nomor HP atau PIN salah.',
+        // Firebase Auth
+        'auth/unauthorized-domain': 'Domain belum diizinkan. Tambahkan domain Anda di Firebase Console → Authentication → Settings → Authorized domains. Jika Anda membuka lewat file://, gunakan http://localhost atau hosting.',
+        'auth/email-already-in-use': 'Email sudah terdaftar. Silakan login atau gunakan email lain.',
+        'auth/invalid-email': 'Format email tidak valid.',
+        'auth/missing-email': 'Email wajib diisi.',
+        'auth/missing-password': 'Password wajib diisi.',
+        'auth/missing-name': 'Nama wajib diisi.',
+        'auth/missing-address': 'Alamat wajib diisi.',
+        'auth/missing-phone-number': 'Nomor HP wajib diisi.',
+        'auth/invalid-phone-number': 'Nomor HP tidak valid. Gunakan format 08xxxx.',
+        'auth/phone-number-already-exists': 'Nomor HP sudah terdaftar. Silakan login.',
+        'auth/invalid-verification-code': 'Kode OTP salah atau sudah kedaluwarsa. Coba kirim OTP lagi.',
+        'auth/invalid-verification-id': 'Sesi OTP tidak valid. Coba kirim OTP lagi.',
+        'auth/user-disabled': 'Akun ini dinonaktifkan (user-disabled).',
+        'auth/weak-password': 'Password terlalu lemah. Gunakan minimal 6 karakter.',
+        'auth/network-request-failed': 'Gagal terhubung ke jaringan. Cek koneksi internet Anda.',
+        'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi beberapa saat.',
+
+        // Older/variant codes
+        'auth/user-not-found': 'Akun tidak ditemukan. Silakan daftar dulu.',
+        'auth/wrong-password': 'Password salah. Coba lagi.',
+        'auth/invalid-credential': 'Email atau password salah.',
+        'auth/invalid-login-credentials': 'Email atau password salah.',
+
+        // Firestore
+        'permission-denied': 'Akses ditolak oleh Firestore Rules. Pastikan rules sudah dipasang sesuai aplikasi.',
+        'failed-precondition': 'Firestore belum siap/konfigurasi belum lengkap. Pastikan Firestore Database sudah dibuat (Production/Test mode).',
+      };
+
+      if (map[code]) return map[code];
+
+      // API key invalid / restricted (common in Auth)
+      // Example codes encountered in the wild:
+      // - auth/invalid-api-key
+      // - auth/api-key-not-valid.-please-pass-a-valid-api-key
+      // Also sometimes only appears in message.
+      const combined = `${codeNorm} ${raw.toLowerCase()}`;
+      if (combined.includes('invalid-api-key') || combined.includes('api-key-not-valid') || combined.includes('api key not valid')) {
+        return 'API Key Firebase tidak valid/tertolak. Pastikan Anda menempel Firebase config dari Firebase Console → Project settings → Your apps (Web), bukan template (YOUR_API_KEY). Jika API Key dibatasi (HTTP referrers) di Google Cloud Console → APIs & Services → Credentials, tambahkan domain Anda (mis. localhost / domain hosting) atau set restriction ke None.';
+      }
+
+      // Some SDKs embed code in message; keep it readable. Show code when available for debugging.
+      if (raw) {
+        const cleaned = raw.replace(/^Firebase:\s*/i, '');
+        return code ? `${cleaned} (${code})` : cleaned;
+      }
+      return code ? `Terjadi kesalahan (${code}).` : 'Terjadi kesalahan. Coba lagi.';
+    }
+
+    // WhatsApp helpers
+    function waNormalizeLocal(input) {
+      // Normalize to local Indonesian format starting with 08 (digits only)
+      const d = String(input || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('62')) return '0' + d.slice(2);
+      if (d.startsWith('8')) return '0' + d;
+      if (d.startsWith('0')) return d;
+      return d;
+    }
+    function waToInternational(localOrAny) {
+      // Convert local 08xx or 0xx to 62xx for wa.me
+      const local = waNormalizeLocal(localOrAny);
+      if (!local) return '';
+      if (local.startsWith('0')) return '62' + local.slice(1);
+      return local;
+    }
+
+    // Customer phone helpers (local format starts with 08)
+    function phoneNormalizeLocal(input) {
+      const d = String(input || '').replace(/\D/g, '');
+      if (!d) return '';
+      if (d.startsWith('62')) return '0' + d.slice(2);
+      if (d.startsWith('8')) return '0' + d;
+      if (d.startsWith('0')) return d;
+      return d;
+    }
+
+    // Customer Firebase strategy (no OTP): derive a deterministic email from phone
+    // Example: 081234567890 -> customer_081234567890@varsha.customer
+    function phoneToCustomerEmail(phoneLocal) {
+      const p = phoneNormalizeLocal(phoneLocal);
+      if (!p) return '';
+      return `customer_${p}@varsha.customer`;
+    }
+
+    // Customer PIN helpers
+    function pinNormalize(input) {
+      const d = String(input || '').replace(/\D/g, '');
+      if (!d) return '';
+      // Accept 4–6 digits for UX
+      if (d.length < 4 || d.length > 6) return '';
+      return d;
+    }
+
+    // Firebase Email/Password requires >= 6 characters.
+    // We transform numeric PIN into a deterministic password string.
+    function pinToPassword(pinDigits) {
+      const p = pinNormalize(pinDigits);
+      if (!p) return '';
+      return `pin_${p}`;
+    }
+
+    // Auth UI state
+    const authUi = {
+      tab: 'customer',
+      customerMode: 'login', // 'login' | 'register'
+    };
+
+    const ORDER_STATUSES = [
+      'Menunggu Pembayaran',
+      'Diproses',
+      'Dikemas',
+      'Dikirim',
+      'Selesai',
+      'Dibatalkan',
+    ];
+
+    function statusMeta(status) {
+      const map = {
+        'Menunggu Pembayaran': { cls: 'bg-white/10 text-white/80 border-white/10', dot: 'bg-white/60' },
+        'Diproses': { cls: 'bg-amber-500/15 text-amber-200 border-amber-400/20', dot: 'bg-amber-400' },
+        'Dikemas': { cls: 'bg-violet-500/15 text-violet-200 border-violet-400/20', dot: 'bg-violet-400' },
+        'Dikirim': { cls: 'bg-cyan-500/15 text-cyan-200 border-cyan-400/20', dot: 'bg-cyan-400' },
+        'Selesai': { cls: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/20', dot: 'bg-emerald-400' },
+        'Dibatalkan': { cls: 'bg-red-500/15 text-red-200 border-red-400/20', dot: 'bg-red-400' },
+      };
+      return map[status] || map['Menunggu Pembayaran'];
+    }
+
+    function canCancel(order) {
+      // Customer hanya boleh membatalkan saat status masih "Menunggu Pembayaran".
+      // Admin tidak menggunakan alur pembatalan customer.
+      if (!order) return false;
+      const role = store?.state?.user?.role || 'customer';
+      if (role === 'admin') return false;
+      return order.status === 'Menunggu Pembayaran';
+    }
+
+    function orderTimeline(order) {
+      const events = Array.isArray(order.events) ? order.events : [];
+      const byStatus = new Map(events.map(e => [e.status, e]));
+      return ORDER_STATUSES.map(st => {
+        if (st === 'Dibatalkan' && order.status !== 'Dibatalkan') return null;
+        const e = byStatus.get(st);
+        const done = ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf(st);
+        const active = order.status === st;
+        return { status: st, at: e?.at || null, note: e?.note || '', done, active };
+      }).filter(Boolean);
+    }
+
+    function toCsv(rows) {
+      const headers = Object.keys(rows[0] || {});
+      const esc = (v) => {
+        const s = String(v ?? '');
+        if (/[",\n]/.test(s)) return '"' + s.replaceAll('"','""') + '"';
+        return s;
+      };
+      return [headers.join(','), ...rows.map(r => headers.map(h => esc(r[h])).join(','))].join('\n');
+    }
+
+    function parseCsv(text) {
+      // Simple CSV parser for typical admin uploads (supports quotes)
+      const rows = [];
+      let i = 0;
+      let field = '';
+      let row = [];
+      let inQuotes = false;
+      const pushField = () => { row.push(field); field = ''; };
+      const pushRow = () => { rows.push(row); row = []; };
+      while (i < text.length) {
+        const c = text[i];
+        const n = text[i+1];
+        if (inQuotes) {
+          if (c === '"' && n === '"') { field += '"'; i += 2; continue; }
+          if (c === '"') { inQuotes = false; i++; continue; }
+          field += c; i++; continue;
+        }
+        if (c === '"') { inQuotes = true; i++; continue; }
+        if (c === ',') { pushField(); i++; continue; }
+        if (c === '\n') { pushField(); pushRow(); i++; continue; }
+        if (c === '\r') { i++; continue; }
+        field += c; i++;
+      }
+      pushField();
+      if (row.length > 1 || row[0] !== '') pushRow();
+
+      const [header, ...data] = rows;
+      if (!header) return [];
+      const headers = header.map(h => h.trim());
+      return data
+        .filter(r => r.some(x => String(x).trim() !== ''))
+        .map(r => {
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = (r[idx] ?? '').trim());
+          return obj;
+        });
+    }
+
+    function toast(msg, ms=2400) {
+      $('#toastMsg').textContent = msg;
+      $('#toast').classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => $('#toast').classList.add('hidden'), ms);
+    }
+
+    function setAuthError(err=null) {
+      const box = $('#authErrorBox');
+      const txt = $('#authErrorText');
+      if (!box || !txt) return;
+      if (!err) {
+        box.classList.add('hidden');
+        txt.textContent = '—';
+        return;
+      }
+      const code = String(err?.code || '').trim();
+      const msg = String(err?.message || err || '').trim();
+      txt.textContent = (code ? `${code}: ` : '') + (msg || 'Terjadi kesalahan');
+      box.classList.remove('hidden');
+    }
+
+    function openModal(id) {
+      $('#modalBackdrop').classList.remove('hidden');
+      ['authModal','settingsModal','checkoutModal','orderDetailModal','cancelModal','productModal','bulkModal','imageModal'].forEach(mid => {
+        const el = $('#' + mid);
+        if (el) el.classList.add('hidden');
+      });
+      $('#' + id).classList.remove('hidden');
+
+      if (id === 'authModal') {
+        setAuthError(null);
+        // Update auth mode label immediately
+        const authModeEl = $('#authMode');
+        if (authModeEl) authModeEl.textContent = store.mode === 'firebase' ? 'Firebase' : 'Local';
+
+        // Show admin helper depending on mode
+        const localQuick = $('#adminLocalQuick');
+        const fbHowto = $('#adminFirebaseHowto');
+        if (localQuick && fbHowto) {
+          localQuick.classList.toggle('hidden', store.mode !== 'local');
+          fbHowto.classList.toggle('hidden', store.mode !== 'firebase');
+        }
+
+        // Ensure correct auth tab & customer mode (PIN vs OTP)
+        setAuthTab(authUi.tab || 'customer');
+
+        // Reset busy state text if any (safety)
+        setAuthBusy(false);
+
+        // Pre-fill admin demo credential hint in admin inputs (non-invasive)
+        if (store.mode === 'local') {
+          if (!($('#authEmailAdmin')?.value)) $('#authEmailAdmin').value = '';
+          if (!($('#authPassAdmin')?.value)) $('#authPassAdmin').value = '';
+        }
+      }
+
+      const focusable = $('#' + id).querySelector('input,textarea,select,button');
+      focusable?.focus?.();
+    }
+
+    function closeModal() {
+      $('#modalBackdrop').classList.add('hidden');
+    }
+
+    $('#modalBackdrop').addEventListener('click', (e) => {
+      const back = $('#modalBackdrop');
+      const overlay = back.firstElementChild; // dark layer
+      const wrapper = overlay?.nextElementSibling; // flex wrapper
+      // Close when clicking dark overlay OR empty wrapper area (outside modal card)
+      if (e.target === back || e.target === overlay || e.target === wrapper) closeModal();
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target?.matches?.('[data-close-modal]')) closeModal();
+    });
+
+    // ---------- Local realtime channel ----------
+    const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('varsha-sync') : null;
+    const broadcast = (type, payload={}) => {
+      bc?.postMessage({ type, payload, at: Date.now() });
+      try { localStorage.setItem('__varsha_ping__', JSON.stringify({ type, payload, at: Date.now() })); } catch {}
+    };
+    window.addEventListener('storage', (e) => {
+      if (e.key === '__varsha_ping__') {
+        const msg = safeJsonParse(e.newValue, null);
+        if (msg) onExternalUpdate(msg);
+      }
+    });
+    bc?.addEventListener('message', (e) => onExternalUpdate(e.data));
+
+    function onExternalUpdate(msg) {
+      if (store.mode !== 'local') return;
+      if (!msg?.type) return;
+      if (['products','orders','settings','cart'].includes(msg.type)) {
+        store.pullLocal();
+      }
+    }
+
+    // ---------- Data Store (Local / Firebase) ----------
+    const LS_KEYS = {
+      products: 'varsha_products_v1',
+      settings: 'varsha_settings_v1',
+      orders: 'varsha_orders_v1',
+      carts: 'varsha_carts_v1',
+      users: 'varsha_users_v1', // legacy (email users)
+      usersPhone: 'varsha_users_phone_v1',
+      session: 'varsha_session_v1',
+      fb: 'varsha_firebase_config_v1',
+    };
+
+    const seedProducts = [
+      {
+        id: 'p_apple_fuji',
+        name: 'Apel Fuji (1 kg)',
+        category: 'Fruits',
+        price: 42000,
+        promoPrice: 39000,
+        stock: 80,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=1200&q=70',
+        description: 'Apel Fuji manis-renyah, cocok untuk camilan sehat atau jus.'
+      },
+      {
+        id: 'p_banana_cavendish',
+        name: 'Pisang Cavendish (1 sisir)',
+        category: 'Fruits',
+        price: 35000,
+        promoPrice: 0,
+        stock: 60,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=1200&q=70',
+        description: 'Pisang matang pas, lembut dan manis. Ideal untuk smoothie.'
+      },
+      {
+        id: 'p_orange_sunkist',
+        name: 'Jeruk Sunkist (1 kg)',
+        category: 'Fruits',
+        price: 48000,
+        promoPrice: 45000,
+        stock: 50,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1589927986089-35812388d1b3?auto=format&fit=crop&w=1200&q=70',
+        description: 'Jeruk segar dengan rasa manis-asam seimbang, kaya vitamin C.'
+      },
+      {
+        id: 'p_avocado_butter',
+        name: 'Alpukat Mentega (1 kg)',
+        category: 'Fruits',
+        price: 55000,
+        promoPrice: 0,
+        stock: 35,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=1200&q=70',
+        description: 'Tekstur lembut-creamy, favorit untuk jus atau topping roti.'
+      },
+      {
+        id: 'p_eggs_premium',
+        name: 'Telur Ayam Premium (1 rak/30 pcs)',
+        category: 'Goods',
+        price: 69000,
+        promoPrice: 65000,
+        stock: 25,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1587486913049-53fc88980cfc?auto=format&fit=crop&w=1200&q=70',
+        description: 'Telur pilihan untuk kebutuhan harian. Fresh dan terjaga kualitasnya.'
+      },
+      {
+        id: 'p_rice_5kg',
+        name: 'Beras Premium (5 kg)',
+        category: 'Goods',
+        price: 78000,
+        promoPrice: 72000,
+        stock: 40,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1604908554105-088645debe26?auto=format&fit=crop&w=1200&q=70',
+        description: 'Beras pulen untuk konsumsi harian. Aroma wangi, hasil matang merata.'
+      },
+      {
+        id: 'p_milk_fresh_1l',
+        name: 'Susu Fresh (1 L)',
+        category: 'Goods',
+        price: 28000,
+        promoPrice: 0,
+        stock: 45,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1585238342028-4fca0f06b8f2?auto=format&fit=crop&w=1200&q=70',
+        description: 'Susu segar untuk sarapan, kopi, atau baking. Simpan dingin.'
+      },
+      {
+        id: 'p_detergent_1kg',
+        name: 'Detergen Cair (1 kg)',
+        category: 'Goods',
+        price: 32000,
+        promoPrice: 29000,
+        stock: 30,
+        active: true,
+        image: 'https://images.unsplash.com/photo-1581579185169-9b2bd3c1bd0b?auto=format&fit=crop&w=1200&q=70',
+        description: 'Membersihkan noda membandel, wangi tahan lama, lembut di kain.'
+      }
+    ];
+
+    const seedSettings = {
+      storeName: 'Varsha',
+      logo: '',
+      tagline: 'Premium mobile-first store',
+      description: 'Varsha adalah toko online mobile-first dengan desain premium: katalog, keranjang per customer, order tracking, dan panel admin lengkap.',
+      address: 'Jl. Contoh No. 1, Indonesia',
+      hours: 'Senin–Minggu 09.00–21.00',
+      socials: {
+        instagram: 'https://instagram.com/',
+        tiktok: 'https://tiktok.com/',
+        website: 'https://example.com',
+      },
+      banks: [
+        { bank: 'BCA', name: 'Varsha Store', number: '1234567890' },
+        { bank: 'Mandiri', name: 'Varsha Store', number: '9876543210' },
+      ],
+      whatsapp: '081234567890',
+      runningText: 'Harga promo harian • Pengiriman cepat • Packing aman • Produk segar',
+      hero: {
+        image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=70',
+        badge: 'Promo Hari Ini',
+        title: 'Diskon spesial untuk pelanggan baru',
+        subtitle: 'Belanja cepat, checkout rapi, tracking jelas.',
+        cta: 'Belanja'
+      }
+    };
+
+    function num(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function hasPromo(p) {
+      const pp = num(p?.promoPrice);
+      const pr = num(p?.price);
+      return pp > 0 && pp < pr;
+    }
+
+    function effectivePrice(p) {
+      return hasPromo(p) ? num(p.promoPrice) : num(p.price);
+    }
+
+    function discountPct(p) {
+      if (!hasPromo(p)) return 0;
+      const pr = num(p.price);
+      const pp = num(p.promoPrice);
+      if (pr <= 0) return 0;
+      return Math.max(1, Math.round(((pr - pp) / pr) * 100));
+    }
+
+    const store = {
+      mode: 'local',
+      fb: null,
+      auth: null,
+      db: null,
+      unsub: [],
+
+      state: {
+        settings: null,
+        products: [],
+        orders: [],
+        carts: {},
+        user: null,
+      },
+
+      async init() {
+        const fbConfig = safeJsonParse(localStorage.getItem(LS_KEYS.fb), null);
+        if (fbConfig?.apiKey && fbConfig?.projectId) {
+          try {
+            await this.initFirebase(fbConfig);
+            this.mode = 'firebase';
+          } catch (e) {
+            console.warn('Firebase init failed; fallback to local', e);
+            // Provide user-facing hint for common causes (invalid apiKey, unauthorized domain, etc.)
+            try { toast('Firebase gagal diinisialisasi: ' + humanizeError(e) + ' — aplikasi kembali ke mode Local. Buka Settings untuk memperbaiki config.'); } catch {}
+            this.mode = 'local';
+            this.initLocal();
+          }
+        } else {
+          this.mode = 'local';
+          this.initLocal();
+        }
+        updateSyncLamp();
+      },
+
+      initLocal() {
+        const p = safeJsonParse(localStorage.getItem(LS_KEYS.products), null);
+        if (!Array.isArray(p) || p.length === 0) {
+          localStorage.setItem(LS_KEYS.products, JSON.stringify(seedProducts));
+        }
+        const s = safeJsonParse(localStorage.getItem(LS_KEYS.settings), null);
+        if (!s) localStorage.setItem(LS_KEYS.settings, JSON.stringify(seedSettings));
+        const o = safeJsonParse(localStorage.getItem(LS_KEYS.orders), null);
+        if (!Array.isArray(o)) localStorage.setItem(LS_KEYS.orders, JSON.stringify([]));
+        const c = safeJsonParse(localStorage.getItem(LS_KEYS.carts), null);
+        if (!c || typeof c !== 'object') localStorage.setItem(LS_KEYS.carts, JSON.stringify({}));
+
+        // Legacy email users (for admin demo)
+        const users = safeJsonParse(localStorage.getItem(LS_KEYS.users), null);
+        if (!users || typeof users !== 'object') {
+          localStorage.setItem(LS_KEYS.users, JSON.stringify({
+            'admin@varsha.local': { email: 'admin@varsha.local', pass: 'admin123', name: 'Admin Varsha', role: 'admin', uid: 'uid_admin_varsha' },
+          }));
+        }
+
+        // Phone users (customer)
+        const usersPhone = safeJsonParse(localStorage.getItem(LS_KEYS.usersPhone), null);
+        if (!usersPhone || typeof usersPhone !== 'object') {
+          localStorage.setItem(LS_KEYS.usersPhone, JSON.stringify({}));
+        }
+
+        // Session restore (supports { type: 'email'|'phone', ... })
+        const sess = safeJsonParse(localStorage.getItem(LS_KEYS.session), null);
+        if (sess?.type === 'phone' && sess?.phone) {
+          const allP = safeJsonParse(localStorage.getItem(LS_KEYS.usersPhone), {});
+          const u = allP[sess.phone];
+          // NOTE: session phone only restored when record exists.
+          // If user was created before PIN feature, user must login again and set PIN via daftar.
+          if (u) this.state.user = { uid: u.uid, email: '', phone: u.phone, name: u.name, address: u.address || '', role: u.role };
+        } else if (sess?.email) {
+          const all = safeJsonParse(localStorage.getItem(LS_KEYS.users), {});
+          const u = all[sess.email];
+          if (u) this.state.user = { uid: u.uid, email: u.email, phone: '', name: u.name, role: u.role };
+        }
+
+        this.pullLocal();
+      },
+
+      pullLocal() {
+        this.state.products = safeJsonParse(localStorage.getItem(LS_KEYS.products), []) || [];
+        this.state.settings = safeJsonParse(localStorage.getItem(LS_KEYS.settings), seedSettings) || seedSettings;
+        this.state.orders = safeJsonParse(localStorage.getItem(LS_KEYS.orders), []) || [];
+        this.state.carts = safeJsonParse(localStorage.getItem(LS_KEYS.carts), {}) || {};
+        renderAll();
+      },
+
+      saveLocalProducts(products) {
+        localStorage.setItem(LS_KEYS.products, JSON.stringify(products));
+        broadcast('products');
+        this.pullLocal();
+      },
+      saveLocalOrders(orders) {
+        localStorage.setItem(LS_KEYS.orders, JSON.stringify(orders));
+        broadcast('orders');
+        this.pullLocal();
+      },
+      saveLocalSettings(settings) {
+        localStorage.setItem(LS_KEYS.settings, JSON.stringify(settings));
+        broadcast('settings');
+        this.pullLocal();
+      },
+      saveLocalCarts(carts) {
+        localStorage.setItem(LS_KEYS.carts, JSON.stringify(carts));
+        broadcast('cart');
+        this.pullLocal();
+      },
+
+      async initFirebase(config) {
+        const appMod = await import('https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js');
+        const authMod = await import('https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js');
+        const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js');
+
+        const app = appMod.initializeApp(config);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+
+        this.fb = { appMod, authMod, fsMod, app, auth, db };
+        this.auth = auth;
+        this.db = db;
+
+        authMod.onAuthStateChanged(auth, async (u) => {
+          if (u) {
+            let role = 'customer';
+            let name = u.displayName || (u.email?.split('@')?.[0] || 'User');
+            let phone = '';
+            let address = '';
+            try {
+              const { doc, getDoc } = this.fb.fsMod;
+              const snap = await getDoc(doc(db, 'users', u.uid));
+              if (snap.exists()) {
+                const data = snap.data() || {};
+                role = data.role || 'customer';
+                name = data.name || name;
+                phone = data.phone || '';
+                address = data.address || '';
+              } else {
+                role = 'customer';
+              }
+            } catch {}
+            this.state.user = { uid: u.uid, email: u.email || '', phone, name, address, role };
+          } else {
+            this.state.user = null;
+          }
+
+          // Re-bind per-user realtime subscriptions
+          this.ensureFirebaseOrderSub();
+          this.ensureFirebaseCartSub();
+
+          renderAll();
+        });
+
+        const { doc, onSnapshot, setDoc, serverTimestamp } = fsMod;
+        const settingsRef = doc(db, 'settings', 'public');
+        this.unsub.push(onSnapshot(settingsRef, (snap) => {
+          if (snap.exists()) this.state.settings = snap.data();
+          else {
+            setDoc(settingsRef, { ...seedSettings, _seededAt: serverTimestamp() }, { merge: true });
+            this.state.settings = seedSettings;
+          }
+          renderAll();
+        }, (err) => {
+          console.warn('Settings onSnapshot error:', err);
+          toast(humanizeError(err));
+        }));
+
+        const { collection, query, onSnapshot: onSnapQ, orderBy } = fsMod;
+        const prodQ = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
+        this.unsub.push(onSnapQ(prodQ, (snap) => {
+          this.state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAll();
+        }, (err) => {
+          console.warn('Products onSnapshot error:', err);
+          toast(humanizeError(err));
+        }));
+
+        this.ensureFirebaseOrderSub();
+        this.ensureFirebaseCartSub();
+      },
+
+      clearFirebaseSubs(kind) {
+        if (!this._fbSubs) this._fbSubs = {};
+        const u = this._fbSubs[kind];
+        if (typeof u === 'function') { try { u(); } catch {} }
+        this._fbSubs[kind] = null;
+      },
+
+      ensureFirebaseOrderSub() {
+        if (this.mode !== 'firebase') return;
+        const { fsMod } = this.fb;
+        const { collection, query, onSnapshot, where, orderBy } = fsMod;
+
+        this.clearFirebaseSubs('orders');
+        const user = this.state.user;
+        if (!user) { this.state.orders = []; renderAll(); return; }
+
+        // NOTE: where(uid) + orderBy(createdAt) may require composite index.
+        // To avoid confusing "login error" when index is missing, we use:
+        // - Admin: orderBy(createdAt)
+        // - Customer: where(uid) only, sort client-side.
+        let q;
+        const isAdmin = user.role === 'admin';
+        if (isAdmin) {
+          q = query(collection(this.db, 'orders'), orderBy('createdAt', 'desc'));
+        } else {
+          q = query(collection(this.db, 'orders'), where('uid', '==', user.uid));
+        }
+
+        this._fbSubs.orders = onSnapshot(q, (snap) => {
+          let rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (!isAdmin) {
+            // Sort in client when not ordered by Firestore
+            rows.sort((a,b) => {
+              const atA = a.createdAt?.seconds ? a.createdAt.seconds*1000 : Date.parse(a.createdAt || 0);
+              const atB = b.createdAt?.seconds ? b.createdAt.seconds*1000 : Date.parse(b.createdAt || 0);
+              return (atB||0) - (atA||0);
+            });
+          }
+          this.state.orders = rows;
+          renderAll();
+        }, (err) => {
+          console.warn('Orders onSnapshot error:', err);
+          // Show a friendly hint (most likely missing index or rules)
+          toast(humanizeError(err));
+        });
+      },
+
+      ensureFirebaseCartSub() {
+        if (this.mode !== 'firebase') return;
+        const { fsMod } = this.fb;
+        const { doc, onSnapshot, setDoc } = fsMod;
+
+        this.clearFirebaseSubs('cart');
+        const user = this.state.user;
+        if (!user) {
+          this.state.carts = {};
+          renderAll();
+          return;
+        }
+        const cartRef = doc(this.db, 'carts', user.uid);
+        this._fbSubs.cart = onSnapshot(cartRef, (snap) => {
+          if (snap.exists()) {
+            this.state.carts[user.uid] = snap.data()?.items || {};
+          } else {
+            setDoc(cartRef, { items: {}, updatedAt: new Date() }, { merge: true });
+            this.state.carts[user.uid] = {};
+          }
+          renderAll();
+        }, (err) => {
+          console.warn('Cart onSnapshot error:', err);
+          toast(humanizeError(err));
+        });
+      },
+
+      // ---------- Auth ----------
+      // Customer (Phone + PIN)
+      // - Mode Local: customer disimpan di localStorage (demo).
+      // - Mode Firebase: customer memakai Firebase Email/Password berbasis email internal dari nomor HP (tanpa OTP).
+      async loginCustomerPhone(phoneLocal, pinInput) {
+        const phone = phoneNormalizeLocal(phoneLocal);
+        const pass = pinToPassword(pinInput);
+
+        if (!phone) {
+          const e = new Error('Nomor HP wajib diisi');
+          e.code = 'auth/missing-phone-number';
+          throw e;
+        }
+        if (!phone.startsWith('08')) {
+          const e = new Error('Nomor HP harus diawali 08');
+          e.code = 'auth/invalid-phone-number';
+          throw e;
+        }
+        if (!pass) {
+          const e = new Error('PIN tidak valid');
+          e.code = 'auth/invalid-pin';
+          throw e;
+        }
+
+        if (this.mode === 'firebase') {
+          const email = phoneToCustomerEmail(phone);
+          const { signInWithEmailAndPassword } = this.fb.authMod;
+          try {
+            await signInWithEmailAndPassword(this.auth, email, pass);
+          } catch (err) {
+            // Map firebase errors into phone+pin friendly errors
+            const c = String(err?.code || '').toLowerCase();
+            if (c === 'auth/user-not-found') {
+              const e = new Error('Nomor HP belum terdaftar. Silakan klik Daftar dulu.');
+              e.code = 'auth/phone-not-registered';
+              throw e;
+            }
+            if (c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials') {
+              const e = new Error('Nomor HP atau PIN salah');
+              e.code = 'auth/invalid-phone-pin';
+              throw e;
+            }
+            throw err;
+          }
+          return;
+        }
+
+        const usersPhone = safeJsonParse(localStorage.getItem(LS_KEYS.usersPhone), {});
+        const u = usersPhone[phone];
+        if (!u) {
+          const e = new Error('Nomor HP belum terdaftar. Silakan klik Daftar.');
+          e.code = 'auth/phone-not-registered';
+          throw e;
+        }
+        // Demo local: store pass as pinPassword string (pin_XXXX)
+        if (String(u.pinPassword || '') !== pass) {
+          const e = new Error('Nomor HP atau PIN salah');
+          e.code = 'auth/invalid-phone-pin';
+          throw e;
+        }
+        this.state.user = { uid: u.uid, email: '', phone: u.phone, name: u.name || (`Customer ${phone.slice(-4)}`), address: u.address || '', role: u.role || 'customer' };
+        localStorage.setItem(LS_KEYS.session, JSON.stringify({ type: 'phone', phone }));
+        this.pullLocal();
+      },
+
+      async registerCustomerPhone(phoneLocal, pinInput, name='', address='') {
+        const phone = phoneNormalizeLocal(phoneLocal);
+        const pass = pinToPassword(pinInput);
+        const fullName = String(name || '').trim();
+        const fullAddress = String(address || '').trim();
+
+        if (!phone) {
+          const e = new Error('Nomor HP wajib diisi');
+          e.code = 'auth/missing-phone-number';
+          throw e;
+        }
+        if (!phone.startsWith('08')) {
+          const e = new Error('Nomor HP harus diawali 08');
+          e.code = 'auth/invalid-phone-number';
+          throw e;
+        }
+        if (!pass) {
+          const e = new Error('PIN tidak valid');
+          e.code = 'auth/invalid-pin';
+          throw e;
+        }
+
+        if (!fullName) {
+          const e = new Error('Nama wajib diisi');
+          e.code = 'auth/missing-name';
+          throw e;
+        }
+
+        if (!fullAddress) {
+          const e = new Error('Alamat wajib diisi');
+          e.code = 'auth/missing-address';
+          throw e;
+        }
+
+        if (this.mode === 'firebase') {
+          const email = phoneToCustomerEmail(phone);
+          const { createUserWithEmailAndPassword, updateProfile } = this.fb.authMod;
+          let cred;
+          try {
+            cred = await createUserWithEmailAndPassword(this.auth, email, pass);
+          } catch (err) {
+            const c = String(err?.code || '').toLowerCase();
+            if (c === 'auth/email-already-in-use') {
+              const e = new Error('Nomor HP sudah terdaftar. Silakan login.');
+              e.code = 'auth/phone-number-already-exists';
+              throw e;
+            }
+            throw err;
+          }
+
+          try { await updateProfile(cred.user, { displayName: fullName }); } catch {}
+          try {
+            const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+            await setDoc(doc(this.db, 'users', cred.user.uid), {
+              role: 'customer',
+              phone,
+              name: fullName,
+              address: fullAddress,
+              createdAt: serverTimestamp(),
+            }, { merge: true });
+          } catch (e) {
+            console.warn('Create users/{uid} failed (check rules):', e);
+          }
+          return;
+        }
+
+        const usersPhone = safeJsonParse(localStorage.getItem(LS_KEYS.usersPhone), {});
+        if (usersPhone[phone]) {
+          const e = new Error('Nomor HP sudah terdaftar');
+          e.code = 'auth/phone-number-already-exists';
+          throw e;
+        }
+
+        // UID customer dibuat lokal (cukup untuk keranjang & orders via field uid)
+        const u = { phone, name: fullName, address: fullAddress, role: 'customer', uid: 'c_' + uid(), pinPassword: pass };
+        usersPhone[phone] = u;
+        localStorage.setItem(LS_KEYS.usersPhone, JSON.stringify(usersPhone));
+
+        this.state.user = { uid: u.uid, email: '', phone: u.phone, name: u.name, address: u.address, role: u.role };
+        localStorage.setItem(LS_KEYS.session, JSON.stringify({ type: 'phone', phone }));
+        this.pullLocal();
+      },
+
+      // Admin (Email/Password)
+      async loginAdminEmail(email, pass) {
+        email = String(email||'').trim().toLowerCase();
+        pass = String(pass||'');
+
+        if (!email) {
+          const e = new Error('Email wajib diisi');
+          e.code = 'auth/missing-email';
+          throw e;
+        }
+        if (!pass) {
+          const e = new Error('Password wajib diisi');
+          e.code = 'auth/missing-password';
+          throw e;
+        }
+
+        if (this.mode === 'firebase') {
+          const { signInWithEmailAndPassword } = this.fb.authMod;
+          try {
+            await signInWithEmailAndPassword(this.auth, email, pass);
+          } catch (err) {
+            try { err._context = 'email'; } catch {}
+            throw err;
+          }
+          this.ensureFirebaseOrderSub();
+          this.ensureFirebaseCartSub();
+          return;
+        }
+
+        const users = safeJsonParse(localStorage.getItem(LS_KEYS.users), {});
+        const u = users[email];
+        if (!u || u.pass !== pass) {
+          const e = new Error('Email atau password salah');
+          e.code = 'auth/invalid-credential';
+          throw e;
+        }
+        this.state.user = { uid: u.uid, email: u.email, phone: '', name: u.name, role: u.role || 'admin' };
+        localStorage.setItem(LS_KEYS.session, JSON.stringify({ type: 'email', email }));
+        this.pullLocal();
+      },
+
+      async registerAdminEmail(email, pass) {
+        email = String(email||'').trim().toLowerCase();
+        pass = String(pass||'');
+
+        if (!email) {
+          const e = new Error('Email wajib diisi');
+          e.code = 'auth/missing-email';
+          throw e;
+        }
+        if (!pass) {
+          const e = new Error('Password wajib diisi');
+          e.code = 'auth/missing-password';
+          throw e;
+        }
+        if (String(pass).length < 6) {
+          const e = new Error('Password terlalu lemah (minimal 6 karakter)');
+          e.code = 'auth/weak-password';
+          throw e;
+        }
+
+        if (this.mode === 'firebase') {
+          const { createUserWithEmailAndPassword, updateProfile } = this.fb.authMod;
+          let cred;
+          try {
+            cred = await createUserWithEmailAndPassword(this.auth, email, pass);
+          } catch (err) {
+            try { err._context = 'email'; } catch {}
+            throw err;
+          }
+          try { await updateProfile(cred.user, { displayName: email.split('@')[0] }); } catch {}
+          try {
+            const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+            await setDoc(doc(this.db, 'users', cred.user.uid), { role: 'customer', email, createdAt: serverTimestamp() }, { merge: true });
+          } catch (e) {
+            console.warn('Create users/{uid} failed (check rules):', e);
+          }
+          return;
+        }
+
+        const users = safeJsonParse(localStorage.getItem(LS_KEYS.users), {});
+        if (users[email]) {
+          const e = new Error('Email sudah terdaftar');
+          e.code = 'auth/email-already-in-use';
+          throw e;
+        }
+        const u = { email, pass, name: email.split('@')[0], role: 'customer', uid: 'uid_' + uid() };
+        users[email] = u;
+        localStorage.setItem(LS_KEYS.users, JSON.stringify(users));
+        this.state.user = { uid: u.uid, email: u.email, phone: '', name: u.name, role: u.role };
+        localStorage.setItem(LS_KEYS.session, JSON.stringify({ type: 'email', email }));
+        this.pullLocal();
+      },
+
+      async logout() {
+        if (this.mode === 'firebase') {
+          const { signOut } = this.fb.authMod;
+          await signOut(this.auth);
+          this.ensureFirebaseOrderSub();
+          this.ensureFirebaseCartSub();
+          return;
+        }
+        this.state.user = null;
+        localStorage.removeItem(LS_KEYS.session);
+        this.pullLocal();
+      },
+
+      // ---------- Products ----------
+      async upsertProduct(prod) {
+        if (this.mode === 'firebase') {
+          const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+          const id = prod.id || uid();
+          const ref = doc(this.db, 'products', id);
+          const payload = {
+            name: prod.name,
+            category: prod.category,
+            price: num(prod.price),
+            promoPrice: num(prod.promoPrice),
+            stock: num(prod.stock),
+            active: Boolean(prod.active),
+            image: prod.image,
+            description: prod.description,
+            updatedAt: serverTimestamp(),
+          };
+          if (!prod.id) payload.createdAt = serverTimestamp();
+          await setDoc(ref, payload, { merge: true });
+          return;
+        }
+
+        const products = [...this.state.products];
+        const id = prod.id || uid();
+        const idx = products.findIndex(p => p.id === id);
+        const payload = {
+          id,
+          name: String(prod.name||'').trim(),
+          category: String(prod.category||'').trim() || 'Lainnya',
+          price: num(prod.price),
+          promoPrice: num(prod.promoPrice),
+          stock: num(prod.stock),
+          active: Boolean(prod.active),
+          image: String(prod.image||'').trim() || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=70',
+          description: String(prod.description||'').trim(),
+          createdAt: prod.createdAt || now(),
+          updatedAt: now(),
+        };
+        if (idx >= 0) products[idx] = { ...products[idx], ...payload, id };
+        else products.unshift(payload);
+        this.saveLocalProducts(products);
+      },
+
+      async deleteProduct(id) {
+        if (!id) return;
+        if (this.mode === 'firebase') {
+          const { doc, deleteDoc } = this.fb.fsMod;
+          await deleteDoc(doc(this.db, 'products', id));
+          return;
+        }
+        const products = this.state.products.filter(p => p.id !== id);
+        this.saveLocalProducts(products);
+      },
+
+      // ---------- Settings ----------
+      async saveSettings(next) {
+        if (this.mode === 'firebase') {
+          const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+          await setDoc(doc(this.db, 'settings', 'public'), { ...next, updatedAt: serverTimestamp() }, { merge: true });
+          return;
+        }
+        this.saveLocalSettings(next);
+      },
+
+      // ---------- Cart ----------
+      getCart(uid) {
+        return this.state.carts?.[uid] || {};
+      },
+      async setCart(uid, items) {
+        if (!uid) throw new Error('Login dibutuhkan');
+        if (this.mode === 'firebase') {
+          const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+          await setDoc(doc(this.db, 'carts', uid), { items, updatedAt: serverTimestamp() }, { merge: true });
+          return;
+        }
+        const carts = { ...(this.state.carts || {}) };
+        carts[uid] = items;
+        this.saveLocalCarts(carts);
+      },
+
+      // ---------- Orders ----------
+      async createOrder(order) {
+        if (this.mode === 'firebase') {
+          const { collection, addDoc, serverTimestamp } = this.fb.fsMod;
+          const payload = {
+            ...order,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          await addDoc(collection(this.db, 'orders'), payload);
+          return;
+        }
+        const orders = [...this.state.orders];
+        const id = uid();
+        const payload = { id, ...order, createdAt: now(), updatedAt: now() };
+        orders.unshift(payload);
+        this.saveLocalOrders(orders);
+      },
+
+      async updateOrder(id, patch) {
+        if (!id) return;
+        if (this.mode === 'firebase') {
+          const { doc, setDoc, serverTimestamp } = this.fb.fsMod;
+          await setDoc(doc(this.db, 'orders', id), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+          return;
+        }
+        const orders = [...this.state.orders];
+        const idx = orders.findIndex(o => o.id === id);
+        if (idx < 0) return;
+        orders[idx] = { ...orders[idx], ...patch, updatedAt: now() };
+        this.saveLocalOrders(orders);
+      },
+    };
+
+    // ---------- App State / UI State ----------
+    const ui = {
+      view: 'home',
+      category: 'Semua',
+      search: '',
+      sort: 'featured',
+      promoOnly: false,
+      orderFilter: 'all',
+      adminTab: 'products',
+      selectedOrderId: null,
+      pendingCancelOrderId: null,
+    };
+
+    // ---------- Rendering ----------
+    function setView(v) {
+      ui.view = v;
+      const map = {
+        home: '#viewHome',
+        cart: '#viewCart',
+        orders: '#viewOrders',
+        profile: '#viewProfile',
+        admin: '#viewAdmin',
+      };
+      for (const [k, sel] of Object.entries(map)) {
+        $(sel).classList.toggle('hidden', k !== v);
+      }
+      $$('.navBtn').forEach(btn => {
+        const active = btn.dataset.nav === v;
+        btn.classList.toggle('bg-white/10', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-white/5', !active);
+        btn.classList.toggle('text-white/70', !active);
+      });
+      const isAdmin = store.state.user?.role === 'admin';
+      $('#btnOpenSettings').classList.toggle('hidden', !isAdmin);
+      $('#btnAdmin').classList.toggle('hidden', !isAdmin);
+      if (v === 'admin') {
+        setAdminTab(ui.adminTab);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setAdminTab(tab) {
+      ui.adminTab = tab;
+      const tabs = ['products','orders','branding','export'];
+      tabs.forEach(t => {
+        $('#admin' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+      });
+      $$('.adminTab').forEach(b => {
+        const active = b.dataset.adminTab === tab;
+        b.classList.toggle('bg-white/10', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-white/5', !active);
+        b.classList.toggle('text-white/70', !active);
+      });
+    }
+
+    function renderPromoMenu() {
+      const a = $('#promoAll');
+      const p = $('#promoOnly');
+      const allActive = !ui.promoOnly;
+      a.className = `tap shrink-0 text-xs px-3 py-2 rounded-2xl border ${allActive ? 'bg-white/10 border-white/15 text-white' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`;
+      p.className = `tap shrink-0 text-xs px-3 py-2 rounded-2xl border ${ui.promoOnly ? 'bg-white/10 border-white/15 text-white' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`;
+    }
+
+    function renderHeaderAndHero() {
+      const s = store.state.settings || seedSettings;
+      const name = (s.storeName || 'Varsha').trim();
+      $('#storeName').textContent = name;
+      $('#storeTagline').textContent = s.tagline || '';
+
+      // Logo (image or initials)
+      const logoUrl = String(s.logo || '').trim();
+      const img = $('#storeLogoImg');
+      const txt = $('#storeLogoText');
+      const initial = (name.match(/[A-Za-z0-9]/)?.[0] || 'V').toUpperCase();
+      if (logoUrl) {
+        img.src = logoUrl;
+        img.classList.remove('hidden');
+        txt.classList.add('hidden');
+        $('#logoBox').classList.remove('cursor-default');
+        $('#logoBox').classList.add('cursor-zoom-in');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        txt.textContent = initial;
+        txt.classList.remove('hidden');
+        $('#logoBox').classList.remove('cursor-zoom-in');
+      }
+
+      const hero = s.hero || seedSettings.hero;
+      $('#heroImage').src = hero.image || seedSettings.hero.image;
+      $('#heroBadge').textContent = hero.badge || 'Promo';
+      $('#heroTitle').textContent = hero.title || '';
+      $('#heroSubtitle').textContent = hero.subtitle || '';
+      $('#heroCta').textContent = hero.cta || 'Belanja';
+
+      const wrap = $('#storeHighlights');
+      const text = String(s.runningText || '').trim() || 'Harga promo harian • Pengiriman cepat • Packing aman • Produk segar';
+      // Duplicate content to allow seamless looping
+      wrap.innerHTML = `
+        <div class="marquee-track" style="--marquee-duration: ${Math.max(14, Math.min(36, Math.round(text.length / 3)))}s">
+          <div class="marquee-item text-[11px] text-white/70">${escapeHtml(text)}</div>
+          <div class="marquee-item text-[11px] text-white/70" aria-hidden="true">${escapeHtml(text)}</div>
+        </div>
+      `;
+
+      updateSyncLamp();
+
+      const u = store.state.user;
+      $('#btnAccount').textContent = u ? (u.role === 'admin' ? 'Admin' : (u.name || 'Akun')) : 'Masuk';
+
+      // Header logout button: show only when logged in
+      const btnHL = $('#btnHeaderLogout');
+      if (btnHL) btnHL.classList.toggle('hidden', !u);
+
+      // Header reload button: always available
+      const btnHR = $('#btnHeaderReload');
+      if (btnHR) btnHR.classList.remove('hidden');
+
+      const waLocal = waNormalizeLocal(s.whatsapp || '');
+      const waIntl = waToInternational(waLocal);
+      $('#waNumber').textContent = waLocal ? waLocal : '—';
+      $('#btnChatWA').href = waIntl ? `https://wa.me/${waIntl}?text=${encodeURIComponent('Halo Varsha, saya ingin bertanya produk.')}` : '#';
+    }
+
+    function renderCategoryChips() {
+      const products = (store.state.products || []).filter(p => p.active !== false);
+      const cats = Array.from(new Set(products.map(p => (p.category || 'Lainnya').trim()))).sort((a,b)=>a.localeCompare(b));
+      const list = ['Semua', ...cats];
+      const wrap = $('#categoryChips');
+      wrap.innerHTML = '';
+      for (const cat of list) {
+        const btn = document.createElement('button');
+        const active = ui.category === cat;
+        btn.className = `tap shrink-0 text-xs px-3 py-2 rounded-2xl border ${active ? 'bg-white/10 border-white/15 text-white' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          ui.category = cat;
+          renderProducts();
+          renderCategoryChips();
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function getFilteredProducts() {
+      const q = (ui.search || '').trim().toLowerCase();
+      let items = (store.state.products || [])
+        .filter(p => p.active !== false)
+        .filter(p => {
+          const catOk = (ui.category === 'Semua') || ((p.category || 'Lainnya') === ui.category);
+          if (!catOk) return false;
+          if (ui.promoOnly && !hasPromo(p)) return false;
+          if (!q) return true;
+          const hay = `${p.name||''} ${p.category||''} ${p.description||''}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+      if (ui.sort === 'priceAsc') items.sort((a,b)=> effectivePrice(a) - effectivePrice(b));
+      else if (ui.sort === 'priceDesc') items.sort((a,b)=> effectivePrice(b) - effectivePrice(a));
+      else if (ui.sort === 'newest') items.sort((a,b)=> String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+      else {
+        items.sort((a,b)=> (num(b.stock)-num(a.stock)) || String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+      }
+      return items;
+    }
+
+    function renderProducts() {
+      const items = getFilteredProducts();
+      const suffix = ui.promoOnly ? ' (promo)' : '';
+      $('#productCount').textContent = `${items.length} produk${suffix}`;
+      $('#btnClearSearch').classList.toggle('hidden', !(ui.search || '').trim());
+
+      const grid = $('#productGrid');
+      grid.innerHTML = '';
+
+      if (items.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 glass rounded-3xl p-4 text-center">
+            <p class="text-sm font-medium">Produk tidak ditemukan</p>
+            <p class="text-xs text-white/60 mt-1">Coba kata kunci lain atau reset filter.</p>
+            <button id="btnResetFilter" class="tap mt-3 text-xs px-3 py-2 rounded-xl bg-white/10 border border-white/10">Reset filter</button>
+          </div>`;
+        $('#btnResetFilter').addEventListener('click', () => {
+          ui.search = '';
+          ui.category = 'Semua';
+          ui.promoOnly = false;
+          $('#searchInput').value = '';
+          renderPromoMenu();
+          renderCategoryChips();
+          renderProducts();
+        });
+        return;
+      }
+
+      items.forEach(p => {
+        const promo = hasPromo(p);
+        const eff = effectivePrice(p);
+        const pct = discountPct(p);
+
+        const card = document.createElement('div');
+        card.className = 'glass rounded-3xl overflow-hidden ringline tap hover:bg-white/10 transition';
+        card.innerHTML = `
+          <div class="relative">
+            <img data-prod-img="1" alt="${escapeHtml(p.name)}" src="${escapeAttr(p.image)}" class="w-full h-28 object-cover cursor-zoom-in" />
+            <div class="absolute top-2 left-2 flex gap-2">
+              <span class="text-[10px] px-2 py-1 rounded-full bg-black/40 border border-white/15 text-white/80">${escapeHtml(p.category || 'Lainnya')}</span>
+              ${promo ? `<span class="text-[10px] px-2 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/25 text-emerald-200">PROMO -${pct}%</span>` : ''}
+            </div>
+          </div>
+          <div class="p-3">
+            <p class="text-sm font-semibold leading-snug line-clamp-2">${escapeHtml(p.name)}</p>
+            <p class="mt-1 text-xs text-white/60 line-clamp-2">${escapeHtml(p.description || '')}</p>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-baseline gap-2">
+                  <p class="text-sm font-bold">${fmtRp(eff)}</p>
+                  ${promo ? `<p class="text-[11px] text-white/50 line-through">${fmtRp(num(p.price))}</p>` : ''}
+                </div>
+                <p class="text-[11px] text-white/50">Stok: ${num(p.stock)}</p>
+              </div>
+              <button class="btnAdd tap px-3 py-2 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold text-xs">+ Keranjang</button>
+            </div>
+          </div>
+        `;
+        card.querySelector('[data-prod-img]')?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openImagePreview({ title: p.name, src: p.image });
+        });
+
+        card.querySelector('.btnAdd').addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            await addToCart(p.id, 1);
+            toast('Ditambahkan ke keranjang');
+          } catch (er) {
+            toast(er.message || 'Gagal menambah ke keranjang');
+          }
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (m) => ({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+      }[m]));
+    }
+    function escapeAttr(s) {
+      const v = String(s ?? '');
+      return v.replace(/"/g, '&quot;');
+    }
+
+    function currentUid() {
+      return store.state.user?.uid || null;
+    }
+
+    function cartItemsDetailed() {
+      const u = currentUid();
+      if (!u) return [];
+      const items = store.getCart(u);
+      const map = new Map((store.state.products || []).map(p => [p.id, p]));
+      return Object.entries(items)
+        .map(([pid, qty]) => ({ product: map.get(pid), qty: num(qty) }))
+        .filter(x => x.product && x.qty > 0);
+    }
+
+    function cartTotals() {
+      const lines = cartItemsDetailed();
+      const subtotal = lines.reduce((sum, l) => sum + (effectivePrice(l.product) * num(l.qty)), 0);
+      // Biaya pengiriman diisi oleh admin setelah pesanan dibuat.
+      const fee = 0;
+      const total = subtotal + fee;
+      return { lines, subtotal, fee, total };
+    }
+
+    async function addToCart(productId, deltaQty=1) {
+      const u = currentUid();
+      if (!u) {
+        openModal('authModal');
+        throw new Error('Silakan login dulu');
+      }
+      const items = { ...(store.getCart(u) || {}) };
+      const cur = num(items[productId]);
+      const next = clamp(cur + deltaQty, 0, 99);
+      if (next <= 0) delete items[productId];
+      else items[productId] = next;
+      await store.setCart(u, items);
+    }
+
+    async function setCartQty(productId, qty) {
+      const u = currentUid();
+      if (!u) throw new Error('Login dibutuhkan');
+      const items = { ...(store.getCart(u) || {}) };
+      const next = clamp(num(qty), 0, 99);
+      if (next <= 0) delete items[productId];
+      else items[productId] = next;
+      await store.setCart(u, items);
+    }
+
+    async function clearCart() {
+      const u = currentUid();
+      if (!u) throw new Error('Login dibutuhkan');
+      await store.setCart(u, {});
+    }
+
+    function renderCart() {
+      const u = currentUid();
+      const list = $('#cartList');
+      const badge = $('#cartBadge');
+      const btnClear = $('#btnClearCart');
+
+      if (!u) {
+        list.innerHTML = `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+            <p class="text-sm font-medium">Login untuk melihat keranjang</p>
+            <p class="text-xs text-white/60 mt-1">Keranjang disimpan per customer.</p>
+            <button id="btnLoginFromCart" class="tap mt-3 w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10">Masuk / Daftar</button>
+          </div>
+        `;
+        $('#btnLoginFromCart').addEventListener('click', () => openModal('authModal'));
+        $('#cartSubtotal').textContent = fmtRp(0);
+        $('#cartFee').textContent = '—';
+        $('#cartTotal').textContent = fmtRp(0);
+        badge.classList.add('hidden');
+        btnClear.disabled = true;
+        btnClear.classList.add('opacity-50');
+        return;
+      }
+
+      btnClear.disabled = false;
+      btnClear.classList.remove('opacity-50');
+
+      const { lines, subtotal, fee, total } = cartTotals();
+      const count = lines.reduce((sum, l) => sum + l.qty, 0);
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count <= 0);
+
+      $('#cartSubtotal').textContent = fmtRp(subtotal);
+      $('#cartFee').textContent = fee > 0 ? fmtRp(fee) : '—';
+      $('#cartTotal').textContent = fmtRp(total);
+
+      if (lines.length === 0) {
+        list.innerHTML = `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4 text-center">
+            <p class="text-sm font-medium">Keranjang kosong</p>
+            <p class="text-xs text-white/60 mt-1">Tambahkan produk dari katalog.</p>
+            <button id="btnGoShop" class="tap mt-3 text-xs px-3 py-2 rounded-xl bg-white/10 border border-white/10">Belanja</button>
+          </div>
+        `;
+        $('#btnGoShop').addEventListener('click', () => setView('home'));
+        return;
+      }
+
+      list.innerHTML = '';
+      lines.forEach(({ product, qty }) => {
+        const promo = hasPromo(product);
+        const eff = effectivePrice(product);
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl bg-white/5 border border-white/10 p-3 flex gap-3';
+        row.innerHTML = `
+          <img class="size-16 rounded-2xl object-cover ringline" src="${escapeAttr(product.image)}" alt="${escapeHtml(product.name)}" />
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold truncate">${escapeHtml(product.name)}</p>
+            <p class="text-xs text-white/60">${escapeHtml(product.category || 'Lainnya')}</p>
+            <div class="mt-1 flex items-baseline gap-2">
+              <p class="text-sm font-bold">${fmtRp(eff)}</p>
+              ${promo ? `<p class="text-[11px] text-white/50 line-through">${fmtRp(num(product.price))}</p>` : ''}
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button class="btnDec tap size-9 rounded-xl bg-white/5 border border-white/10">−</button>
+                <input class="qty w-14 text-center text-sm bg-white/5 border border-white/10 rounded-xl py-2" type="number" min="1" max="99" value="${qty}" />
+                <button class="btnInc tap size-9 rounded-xl bg-white/5 border border-white/10">+</button>
+              </div>
+              <button class="btnRemove tap text-[11px] px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-white/70">Hapus</button>
+            </div>
+          </div>
+        `;
+        row.querySelector('.btnDec').addEventListener('click', () => addToCart(product.id, -1).catch(e => toast(e.message)));
+        row.querySelector('.btnInc').addEventListener('click', () => addToCart(product.id, 1).catch(e => toast(e.message)));
+        row.querySelector('.btnRemove').addEventListener('click', () => setCartQty(product.id, 0).catch(e => toast(e.message)));
+        row.querySelector('.qty').addEventListener('change', (e) => setCartQty(product.id, e.target.value).catch(er => toast(er.message)));
+        list.appendChild(row);
+      });
+    }
+
+    function renderOrders() {
+      const u = store.state.user;
+      const list = $('#ordersList');
+      if (!u) {
+        list.innerHTML = `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <p class="text-sm font-medium">Login untuk melihat pesanan</p>
+            <p class="text-xs text-white/60 mt-1">Pesanan ditautkan ke akun Anda dan sinkron realtime bila Firebase aktif.</p>
+            <button id="btnLoginFromOrders" class="tap mt-3 w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10">Masuk / Daftar</button>
+          </div>
+        `;
+        $('#btnLoginFromOrders').addEventListener('click', () => openModal('authModal'));
+        $('#ordersEmpty').classList.add('hidden');
+        return;
+      }
+
+      const all = store.state.orders || [];
+      let items;
+      if (store.mode === 'firebase') items = all;
+      else items = (u.role === 'admin') ? all : all.filter(o => o.uid === u.uid);
+
+      if (ui.orderFilter !== 'all') items = items.filter(o => o.status === ui.orderFilter);
+
+      list.innerHTML = '';
+      $('#ordersEmpty').classList.toggle('hidden', items.length !== 0);
+
+      items.forEach(order => {
+        const meta = statusMeta(order.status);
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-white/5 border border-white/10 p-3 tap hover:bg-white/10 transition';
+        const itemsCount = (order.items || []).reduce((s, it) => s + num(it.qty), 0);
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold">Order #${escapeHtml(order.code || order.id?.slice(0,6) || '—')}</p>
+              <p class="text-xs text-white/60">${new Date(order.createdAt?.seconds ? order.createdAt.seconds*1000 : order.createdAt).toLocaleString('id-ID')}</p>
+            </div>
+            <span class="text-[11px] px-2 py-1 rounded-full border ${meta.cls}">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between">
+            <p class="text-xs text-white/60">${itemsCount} item • Total</p>
+            <p class="text-sm font-bold">${fmtRp(order.total || (num(order.subtotal) || 0))}</p>
+          </div>
+          <div class="mt-3 flex gap-2">
+            <button class="btnDetail tap flex-1 py-2 rounded-xl bg-white/10 border border-white/10 text-xs">Detail</button>
+            ${canCancel(order) ? '<button class="btnCancel tap py-2 px-3 rounded-xl bg-red-500/15 border border-red-400/20 text-red-200 text-xs">Batalkan</button>' : ''}
+          </div>
+        `;
+        card.querySelector('.btnDetail').addEventListener('click', () => openOrderDetail(order.id));
+        const btnCancel = card.querySelector('.btnCancel');
+        btnCancel?.addEventListener('click', () => openCancel(order.id));
+        list.appendChild(card);
+      });
+    }
+
+    function renderProfile() {
+      const s = store.state.settings || seedSettings;
+      $('#storeDesc').textContent = s.description || '—';
+      $('#storeAddress').textContent = s.address || '—';
+      $('#storeHours').textContent = s.hours || '—';
+
+      // Show store logo (optional)
+      const logoUrl = String(s.logo || '').trim();
+      const wrap = $('#profileLogoWrap');
+      const img = $('#profileLogoImg');
+      if (logoUrl) {
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+        img.src = logoUrl;
+        img.style.cursor = 'zoom-in';
+        img.onclick = () => openImagePreview({ title: `Logo — ${s.storeName || 'Toko'}`, src: logoUrl });
+      } else {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+        img.src = '';
+        img.onclick = null;
+      }
+
+      const u = store.state.user;
+      $('#btnLogout').classList.toggle('hidden', !u);
+      $('#btnLoginInline').classList.toggle('hidden', !!u);
+      $('#userName').textContent = u ? (u.name || 'User') : 'Guest';
+      $('#userEmail').textContent = u ? (u.email || u.phone || '') : 'Masuk untuk pengalaman lengkap.';
+      $('#profileSub').textContent = u ? (u.role === 'admin' ? 'Anda masuk sebagai Admin.' : 'Anda masuk sebagai Customer.') : 'Informasi akun & toko.';
+
+      // UID helper (useful for setting role admin in Firestore)
+      const uidRow = $('#userUidRow');
+      const uidEl = $('#userUid');
+      if (u?.uid) {
+        uidRow.classList.remove('hidden');
+        uidEl.textContent = u.uid;
+        $('#btnCopyUid').onclick = async () => {
+          try { await navigator.clipboard.writeText(u.uid); toast('UID disalin'); }
+          catch { toast('Gagal menyalin'); }
+        };
+      } else {
+        uidRow.classList.add('hidden');
+        uidEl.textContent = '';
+        const btn = $('#btnCopyUid');
+        if (btn) btn.onclick = null;
+      }
+
+      const socialWrap = $('#socialLinks');
+      socialWrap.innerHTML = '';
+      const socials = s.socials || {};
+      const entries = [
+        ['Instagram', socials.instagram],
+        ['TikTok', socials.tiktok],
+        ['Website', socials.website],
+      ].filter(([_, url]) => !!url);
+      if (entries.length === 0) {
+        socialWrap.innerHTML = '<p class="text-xs text-white/50">Belum diisi</p>';
+      } else {
+        entries.forEach(([name, url]) => {
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.className = 'tap text-xs px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10';
+          a.textContent = name;
+          socialWrap.appendChild(a);
+        });
+      }
+
+      const banks = Array.isArray(s.banks) ? s.banks : [];
+      const bl = $('#bankList');
+      bl.innerHTML = '';
+      if (banks.length === 0) {
+        bl.innerHTML = '<p class="text-xs text-white/50">Belum diisi</p>';
+      } else {
+        banks.forEach(b => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl bg-white/5 border border-white/10 p-2 flex items-center justify-between gap-3';
+          row.innerHTML = `
+            <div>
+              <p class="text-sm font-medium">${escapeHtml(b.bank || 'Bank')}</p>
+              <p class="text-xs text-white/60">${escapeHtml(b.name || '')} • ${escapeHtml(b.number || '')}</p>
+            </div>
+            <button class="btnCopy tap text-[11px] px-2.5 py-2 rounded-xl bg-white/10 border border-white/10">Copy</button>
+          `;
+          row.querySelector('.btnCopy').addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(`${b.bank} - ${b.number} a.n ${b.name}`);
+              toast('Rekening disalin');
+            } catch {
+              toast('Gagal menyalin');
+            }
+          });
+          bl.appendChild(row);
+        });
+      }
+
+      $('#authMode').textContent = store.mode === 'firebase' ? 'Firebase' : 'Local';
+    }
+
+    function renderBankEditor(banks=[]) {
+      const wrap = $('#bankEditor');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+
+      const list = Array.isArray(banks) ? [...banks] : [];
+      if (list.length === 0) {
+        // Render one empty row as starter
+        list.push({ bank: '', name: '', number: '' });
+      }
+
+      list.forEach((b, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl bg-white/5 border border-white/10 p-3';
+        row.dataset.idx = String(idx);
+        row.innerHTML = `
+          <div class="grid grid-cols-1 gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] text-white/60">Bank</label>
+                <input class="inpBank mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="BCA" value="${escapeAttr(b?.bank || '')}" />
+              </div>
+              <div>
+                <label class="text-[11px] text-white/60">No Rek</label>
+                <input class="inpNumber mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="1234567890" value="${escapeAttr(b?.number || '')}" />
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-white/60">Atas Nama</label>
+              <input class="inpName mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Nama pemilik" value="${escapeAttr(b?.name || '')}" />
+            </div>
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] text-white/45">Format tersimpan: { bank, name, number }</p>
+              <button class="btnRemoveBank tap text-[11px] px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Hapus</button>
+            </div>
+          </div>
+        `;
+        row.querySelector('.btnRemoveBank').addEventListener('click', () => {
+          row.remove();
+          // If empty, keep at least one row
+          if (!$('#bankEditor')?.children?.length) renderBankEditor([{ bank: '', name: '', number: '' }]);
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function readBanksFromEditor() {
+      const wrap = $('#bankEditor');
+      if (!wrap) return [];
+      const rows = Array.from(wrap.children);
+      const banks = rows.map(r => {
+        const bank = r.querySelector('.inpBank')?.value?.trim() || '';
+        const name = r.querySelector('.inpName')?.value?.trim() || '';
+        const number = r.querySelector('.inpNumber')?.value?.trim() || '';
+        return { bank, name, number };
+      }).filter(b => b.bank || b.name || b.number);
+      return banks;
+    }
+
+    function renderAdmin() {
+      const u = store.state.user;
+      if (!u || u.role !== 'admin') return;
+      const s = store.state.settings || seedSettings;
+      const hero = s.hero || seedSettings.hero;
+      $('#heroImageInput').value = hero.image || '';
+      $('#heroBadgeInput').value = hero.badge || '';
+      $('#heroTitleInput').value = hero.title || '';
+      $('#heroSubtitleInput').value = hero.subtitle || '';
+      $('#heroCtaInput').value = hero.cta || '';
+
+      $('#storeLogoInput').value = s.logo || '';
+      $('#storeNameInput').value = s.storeName || '';
+      $('#storeTaglineInput').value = s.tagline || '';
+      $('#storeRunningTextInput').value = s.runningText || '';
+      $('#storeDescInput').value = s.description || '';
+      $('#storeAddressInput').value = s.address || '';
+      $('#storeHoursInput').value = s.hours || '';
+      $('#storeWaInput').value = waNormalizeLocal(s.whatsapp || '');
+      $('#storeIgInput').value = s.socials?.instagram || '';
+      $('#storeTtInput').value = s.socials?.tiktok || '';
+      $('#storeWebInput').value = s.socials?.website || '';
+
+      renderBankEditor(Array.isArray(s.banks) ? s.banks : []);
+
+      renderAdminProducts();
+      renderAdminOrders();
+    }
+
+    function renderAdminProducts() {
+      const q = ($('#adminProductSearch').value || '').trim().toLowerCase();
+      let items = [...(store.state.products || [])];
+      items.sort((a,b)=> (String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))));
+      if (q) items = items.filter(p => (`${p.name||''} ${p.category||''} ${p.id||''}`).toLowerCase().includes(q));
+      const list = $('#adminProductList');
+      list.innerHTML = '';
+      if (items.length === 0) {
+        list.innerHTML = '<div class="text-sm text-white/60">Tidak ada produk.</div>';
+        return;
+      }
+      items.forEach(p => {
+        const promo = hasPromo(p);
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl bg-white/5 border border-white/10 p-3 flex items-center gap-3';
+        row.innerHTML = `
+          <img class="size-12 rounded-xl object-cover ringline" src="${escapeAttr(p.image)}" alt="${escapeHtml(p.name)}" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm font-semibold truncate">${escapeHtml(p.name)}</p>
+              <span class="text-[10px] px-2 py-1 rounded-full bg-white/5 border border-white/10 text-white/60">${escapeHtml(p.id)}</span>
+            </div>
+            <p class="text-xs text-white/60">${escapeHtml(p.category || 'Lainnya')} • ${promo ? `<span class="text-emerald-200">promo ${fmtRp(num(p.promoPrice))}</span> <span class="text-white/40 line-through ml-1">${fmtRp(num(p.price))}</span>` : fmtRp(num(p.price))} • stok ${num(p.stock)} • ${p.active === false ? 'nonaktif' : 'aktif'}</p>
+          </div>
+          <button class="btnEdit tap text-xs px-3 py-2 rounded-xl bg-white/10 border border-white/10">Edit</button>
+        `;
+        row.querySelector('.btnEdit').addEventListener('click', () => openProductModal(p));
+        list.appendChild(row);
+      });
+    }
+
+    function renderAdminOrders() {
+      const filter = $('#adminOrderFilter').value || 'all';
+      let items = [...(store.state.orders || [])];
+      const u = store.state.user;
+      if (!u || u.role !== 'admin') items = [];
+      if (filter !== 'all') items = items.filter(o => o.status === filter);
+
+      const list = $('#adminOrdersList');
+      list.innerHTML = '';
+      if (items.length === 0) {
+        list.innerHTML = '<div class="text-sm text-white/60">Tidak ada pesanan sesuai filter.</div>';
+        return;
+      }
+
+      items.forEach(order => {
+        const meta = statusMeta(order.status);
+        const row = document.createElement('div');
+        row.className = 'rounded-2xl bg-white/5 border border-white/10 p-3';
+        const created = new Date(order.createdAt?.seconds ? order.createdAt.seconds*1000 : order.createdAt);
+        const itemsCount = (order.items || []).reduce((s, it) => s + num(it.qty), 0);
+        row.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold">#${escapeHtml(order.code || order.id?.slice(0,6) || '—')} • ${fmtRp(order.total || (num(order.subtotal) || 0))}</p>
+              <p class="text-xs text-white/60">${created.toLocaleString('id-ID')} • ${itemsCount} item • ongkir ${num(order.fee)>0?fmtRp(num(order.fee)):'—'} • ${escapeHtml(order.customer?.email || order.email || '')}</p>
+            </div>
+            <span class="text-[11px] px-2 py-1 rounded-full border ${meta.cls}">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="mt-3 grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-white/60">Status</label>
+              <select class="selStatus mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2">
+                ${ORDER_STATUSES.map(st => `<option ${st===order.status?'selected':''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] text-white/60">Tracking (resi)</label>
+              <input class="inpTracking mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="JNE123..." value="${escapeAttr(order.tracking || '')}" />
+            </div>
+            <div class="col-span-2">
+              <label class="text-[11px] text-white/60">Biaya pengiriman (Rp)</label>
+              <input class="inpShipping mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" type="number" min="0" step="1000" placeholder="Contoh: 15000" value="${escapeAttr(String(num(order.fee || 0)))}" />
+              <p class="text-[11px] text-white/45 mt-1">Total = Subtotal + Biaya pengiriman</p>
+            </div>
+          </div>
+          <div class="mt-2 flex gap-2">
+            <button class="btnSave tap flex-1 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm">Simpan</button>
+            <button class="btnDetail tap py-2.5 px-3 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70">Detail</button>
+          </div>
+          ${order.status === 'Dibatalkan' ? `<p class="text-xs text-red-200/80 mt-2">Alasan: ${escapeHtml(order.cancelReason || '—')}</p>` : ''}
+        `;
+        row.querySelector('.btnDetail').addEventListener('click', () => openOrderDetail(order.id));
+        row.querySelector('.btnSave').addEventListener('click', async () => {
+          const status = row.querySelector('.selStatus').value;
+          const tracking = row.querySelector('.inpTracking').value.trim();
+          const shippingFee = num(row.querySelector('.inpShipping')?.value);
+
+          const baseSubtotal = num(order.subtotal) || (order.items || []).reduce((s, it) => s + (num(it.price) * num(it.qty)), 0);
+          const nextTotal = baseSubtotal + shippingFee;
+
+          const events = Array.isArray(order.events) ? [...order.events] : [];
+          if (!events.some(e => e.status === status)) events.push({ status, at: now(), note: 'Update oleh admin' });
+          try {
+            await store.updateOrder(order.id, { status, tracking, fee: shippingFee, total: nextTotal, subtotal: baseSubtotal, events });
+            toast('Pesanan diperbarui');
+          } catch (e) {
+            toast(e.message || 'Gagal update pesanan');
+          }
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderHeaderAndHero();
+      updateSyncLamp();
+      renderPromoMenu();
+      renderCategoryChips();
+      renderProducts();
+      renderCart();
+      renderOrders();
+      renderProfile();
+
+      // Keep auth mode label always in sync even if Profile hasn't been opened
+      const authModeEl = $('#authMode');
+      if (authModeEl) authModeEl.textContent = store.mode === 'firebase' ? 'Firebase' : 'Local';
+
+      const isAdmin = store.state.user?.role === 'admin';
+      $('#btnAdmin').classList.toggle('hidden', !isAdmin);
+      $('#btnOpenSettings').classList.toggle('hidden', !isAdmin);
+      if (isAdmin) renderAdmin();
+
+      // NOTE: Jangan panggil ensureFirebase*Sub() dari renderAll.
+      // Realtime subscription Firebase diatur di initFirebase() & onAuthStateChanged().
+      // Ini mencegah loop render → resubscribe → snapshot → render yang bisa menyebabkan stack overflow.
+    }
+
+    // ---------- Image preview (catalog) ----------
+    function openImagePreview({ title='Preview', src='' }={}) {
+      if (!src) return;
+      $('#imageModalTitle').textContent = title;
+      const img = $('#imageModalImg');
+      img.classList.remove('zoom-enter');
+      // force reflow to replay animation
+      void img.offsetWidth;
+      img.classList.add('zoom-enter');
+      img.src = src;
+      $('#imageModalOpen').href = src;
+      img.style.transition = 'transform .18s ease-out';
+      img.style.transform = 'scale(1)';
+      img.dataset.zoom = '1';
+      img.style.cursor = 'zoom-in';
+      openModal('imageModal');
+    }
+
+    // Toggle zoom in modal
+    $('#imageModalSaveHint').addEventListener('click', () => {
+      const img = $('#imageModalImg');
+      const z = img.dataset.zoom === '2' ? 1 : 2;
+      img.dataset.zoom = String(z);
+      img.style.transition = 'transform .18s ease-out';
+      img.style.transform = `scale(${z})`;
+      img.style.transformOrigin = 'center center';
+      img.style.cursor = z === 2 ? 'zoom-out' : 'zoom-in';
+    });
+
+    // Click logo (header) to preview if logo image is set
+    $('#logoBox').addEventListener('click', (e) => {
+      const s = store.state.settings || seedSettings;
+      const logoUrl = String(s.logo || '').trim();
+      if (!logoUrl) return;
+      e.preventDefault();
+      openImagePreview({ title: `Logo — ${s.storeName || 'Toko'}`, src: logoUrl });
+    });
+
+    // ---------- Order detail & cancellation ----------
+    function openOrderDetail(orderId) {
+      const order = (store.state.orders || []).find(o => o.id === orderId);
+      if (!order) { toast('Order tidak ditemukan'); return; }
+      ui.selectedOrderId = orderId;
+
+      const created = new Date(order.createdAt?.seconds ? order.createdAt.seconds*1000 : order.createdAt);
+      $('#orderDetailSub').textContent = `#${order.code || order.id?.slice(0,6)} • ${created.toLocaleString('id-ID')}`;
+
+      const meta = statusMeta(order.status);
+      const tl = orderTimeline(order);
+      const itemsHtml = (order.items || []).map(it => {
+        const base = num(it.basePrice);
+        const paid = num(it.price);
+        const promo = base > 0 && paid > 0 && paid < base;
+        return `
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-medium truncate">${escapeHtml(it.name || '')}</p>
+              <p class="text-xs text-white/60">
+                ${num(it.qty)} × ${fmtRp(paid)}
+                ${promo ? `<span class="ml-2 text-white/40 line-through">${fmtRp(base)}</span>` : ''}
+              </p>
+            </div>
+            <p class="text-sm font-semibold">${fmtRp(paid * num(it.qty))}</p>
+          </div>
+        `;
+      }).join('');
+
+      const tlHtml = tl.map((e, idx) => {
+        const m = statusMeta(e.status);
+        const at = e.at ? new Date(e.at).toLocaleString('id-ID') : '';
+        const done = e.status === 'Dibatalkan' ? true : (ORDER_STATUSES.indexOf(order.status) >= ORDER_STATUSES.indexOf(e.status));
+        const dot = done ? m.dot : 'bg-white/20';
+        return `
+          <div class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <div class="size-3 rounded-full ${dot}"></div>
+              ${idx < tl.length-1 ? '<div class="w-px flex-1 bg-white/10 my-1"></div>' : '<div class="w-px flex-1"></div>'}
+            </div>
+            <div class="pb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs px-2 py-1 rounded-full border ${m.cls}">${escapeHtml(e.status)}</span>
+                <span class="text-[11px] text-white/50">${escapeHtml(at)}</span>
+              </div>
+              ${e.note ? `<p class="text-xs text-white/60 mt-1">${escapeHtml(e.note)}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const s = store.state.settings || seedSettings;
+      const waIntl = waToInternational(s.whatsapp || '');
+      const waText = buildWaOrderText(order);
+      const waLink = waIntl ? `https://wa.me/${waIntl}?text=${encodeURIComponent(waText)}` : '#';
+
+      const body = `
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs text-white/60">Status</p>
+            <span class="text-[11px] px-2 py-1 rounded-full border ${meta.cls}">${escapeHtml(order.status)}</span>
+          </div>
+          <div class="mt-2 flex items-center justify-between">
+            <p class="text-xs text-white/60">Tracking/Resi</p>
+            <p class="text-sm font-semibold">${escapeHtml(order.tracking || '—')}</p>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+          <p class="text-sm font-medium">Alamat Pengiriman</p>
+          <p class="text-xs text-white/60 mt-1">${escapeHtml(order.shipping?.name || '—')}</p>
+          <p class="text-sm mt-2">${escapeHtml(order.shipping?.address || '—')}</p>
+          ${order.note ? `<p class="text-xs text-white/60 mt-2">Catatan: ${escapeHtml(order.note)}</p>` : ''}
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+          <p class="text-sm font-medium">Ringkasan</p>
+          <div class="mt-2 space-y-2">${itemsHtml}</div>
+          <div class="h-px bg-white/10 my-3"></div>
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-white/70">Subtotal</span>
+            <span class="font-semibold">${fmtRp(num(order.subtotal) || 0)}</span>
+          </div>
+          <div class="flex items-center justify-between text-sm mt-2">
+            <span class="text-white/70">Biaya pengiriman</span>
+            <span class="font-semibold">${num(order.fee) > 0 ? fmtRp(num(order.fee)) : '— (menunggu admin)'}</span>
+          </div>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-white/70">Total</span>
+            <span class="font-bold">${fmtRp(order.total || (num(order.subtotal) || 0))}</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+          <p class="text-sm font-medium">Tracking Status</p>
+          <div class="mt-3">${tlHtml}</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <a class="tap text-center py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/10 text-sm" target="_blank" rel="noopener" href="${escapeAttr(waLink)}">WhatsApp</a>
+          ${canCancel(order) ? '<button id="btnCancelFromDetail" class="tap py-3 rounded-2xl bg-red-500/15 border border-red-400/20 text-red-200 text-sm">Batalkan</button>' : '<button class="py-3 rounded-2xl bg-white/5 border border-white/10 text-white/40 text-sm" disabled>Tidak bisa dibatalkan</button>'}
+        </div>
+      `;
+
+      $('#orderDetailBody').innerHTML = body;
+      const btn = $('#btnCancelFromDetail');
+      if (btn) btn.addEventListener('click', () => { closeModal(); openCancel(orderId); });
+
+      openModal('orderDetailModal');
+    }
+
+    function buildWaOrderText(order) {
+      const s = store.state.settings || seedSettings;
+      const storeName = (s.storeName || 'Varsha').trim() || 'Varsha';
+
+      const code = order.code || order.id?.slice(0, 6);
+      const lines = (order.items || []).map(it => {
+        const base = num(it.basePrice);
+        const paid = num(it.price);
+        const promo = base > 0 && paid > 0 && paid < base;
+        return `- ${it.name} (${num(it.qty)} x ${fmtRp(paid)}${promo ? `, normal ${fmtRp(base)}` : ''})`;
+      }).join('\n');
+
+      const subtotal = num(order.subtotal) || 0;
+      const shippingFee = num(order.fee) || 0;
+      const total = num(order.total) || (subtotal + shippingFee);
+
+      // Bank info: only for order confirmation (exclude cancellation WhatsApp)
+      const banks = Array.isArray(s.banks) ? s.banks : [];
+      const bankLines = banks
+        .filter(b => (b?.bank || b?.name || b?.number))
+        .map(b => `- ${String(b.bank || 'Bank').trim()}: ${String(b.number || '-').trim()} a.n ${String(b.name || '-').trim()}`)
+        .join('\n');
+
+      const includeBank = order.status !== 'Dibatalkan' && bankLines;
+      const bankBlock = includeBank
+        ? `\nRekening pembayaran:\n${bankLines}\n\nMohon kirim bukti transfer setelah pembayaran.`
+        : '';
+
+      return `Halo ${storeName}, saya ingin konfirmasi pesanan.\n\nOrder: #${code}\nStatus: ${order.status}\nTracking: ${order.tracking || '-'}\n\nItem:\n${lines}\n\nSubtotal: ${fmtRp(subtotal)}\nBiaya pengiriman: ${shippingFee > 0 ? fmtRp(shippingFee) : '(menunggu admin)'}\nTotal: ${fmtRp(total)}${bankBlock}\n\nNama: ${order.shipping?.name || '-'}\nAlamat: ${order.shipping?.address || '-'}\n`;
+    }
+
+    function openCancel(orderId) {
+      const order = (store.state.orders || []).find(o => o.id === orderId);
+      if (!order) { toast('Order tidak ditemukan'); return; }
+      if (!canCancel(order)) { toast('Pesanan ini tidak dapat dibatalkan'); return; }
+      ui.pendingCancelOrderId = orderId;
+      $('#cancelSub').textContent = `#${order.code || order.id?.slice(0,6)} • Status saat ini: ${order.status}`;
+      $('#cancelReason').value = '';
+      openModal('cancelModal');
+    }
+
+    // ---------- Admin modals ----------
+    function openProductModal(p=null) {
+      const isEdit = !!p;
+      $('#productModalTitle').textContent = isEdit ? 'Edit Produk' : 'Tambah Produk';
+      $('#prodId').value = p?.id || '';
+      $('#prodName').value = p?.name || '';
+      $('#prodCategory').value = p?.category || '';
+      $('#prodPrice').value = p?.price ?? '';
+      $('#prodPromoPrice').value = p?.promoPrice ?? '';
+      $('#prodStock').value = p?.stock ?? '';
+      $('#prodActive').value = String(p?.active !== false);
+      $('#prodImage').value = p?.image || '';
+      $('#prodDesc').value = p?.description || '';
+      $('#btnDeleteProduct').disabled = !isEdit;
+      $('#btnDeleteProduct').classList.toggle('opacity-50', !isEdit);
+      openModal('productModal');
+    }
+
+    // ---------- Events / Handlers ----------
+    $$('.navBtn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.nav;
+        setView(v);
+      });
+    });
+
+    $('#heroCta').addEventListener('click', () => setView('home'));
+
+    $('#promoAll').addEventListener('click', () => {
+      ui.promoOnly = false;
+      renderPromoMenu();
+      renderProducts();
+    });
+    $('#promoOnly').addEventListener('click', () => {
+      ui.promoOnly = true;
+      renderPromoMenu();
+      renderProducts();
+    });
+
+    $('#btnAccount').addEventListener('click', () => {
+      if (!store.state.user) openModal('authModal');
+      else {
+        if (store.state.user.role === 'admin') setView('admin');
+        else setView('profile');
+      }
+    });
+
+    $('#btnLoginInline').addEventListener('click', () => openModal('authModal'));
+
+    $('#btnLogout').addEventListener('click', async () => {
+      try { await store.logout(); toast('Logout berhasil'); } catch (e) { toast(e.message || 'Gagal logout'); }
+    });
+
+    $('#btnOpenSettings').addEventListener('click', () => {
+      $('#firebaseConfigInput').value = localStorage.getItem(LS_KEYS.fb) || '';
+      openModal('settingsModal');
+    });
+    $('#btnOpenSettingsInline').addEventListener('click', () => {
+      $('#firebaseConfigInput').value = localStorage.getItem(LS_KEYS.fb) || '';
+      openModal('settingsModal');
+    });
+    $('#btnOpenSettingsFromAuth').addEventListener('click', () => {
+      $('#firebaseConfigInput').value = localStorage.getItem(LS_KEYS.fb) || '';
+      openModal('settingsModal');
+    });
+
+    $('#btnSaveFirebase').addEventListener('click', async () => {
+      const raw = $('#firebaseConfigInput').value.trim();
+      const cfg = parseFirebaseConfig(raw);
+      if (!cfg?.apiKey || !cfg?.projectId) {
+        toast('Config tidak valid. Tempel Firebase Web App config dari Firebase Console (boleh paste: const firebaseConfig = {...}).');
+        return;
+      }
+
+      // Prevent saving template placeholders
+      const apiKey = String(cfg.apiKey || '').trim();
+      const projectId = String(cfg.projectId || '').trim();
+      const authDomain = String(cfg.authDomain || '').trim();
+      const placeholders = ['YOUR_API_KEY','YOUR_PROJECT_ID','YOUR_APP_ID','YOUR_SENDER_ID'];
+      const looksLikeTemplate = placeholders.some(p => apiKey.includes(p) || projectId.includes(p) || authDomain.includes(p));
+      // Avoid over-rejecting valid apiKey: just block obvious template/too-short values
+      if (looksLikeTemplate || apiKey.length < 10 || projectId.length < 4) {
+        toast('Firebase config masih template/tidak valid. Ambil config asli dari Firebase Console → Project settings → Your apps (Web).');
+        return;
+      }
+
+      // Basic authDomain sanity check
+      if (authDomain && !authDomain.includes('.') ) {
+        toast('authDomain terlihat tidak valid. Pastikan Anda menempel config Firebase Web App yang benar.');
+        return;
+      }
+
+      localStorage.setItem(LS_KEYS.fb, JSON.stringify(cfg));
+      toast('Firebase config disimpan. Reload aplikasi...');
+      setTimeout(() => location.reload(), 700);
+    });
+
+    $('#btnDisableFirebase').addEventListener('click', () => {
+      localStorage.removeItem(LS_KEYS.fb);
+      toast('Firebase dimatikan. Reload aplikasi...');
+      setTimeout(() => location.reload(), 700);
+    });
+
+    // Fill standard firebase config template
+    $('#btnFillFirebaseTemplate')?.addEventListener('click', () => {
+      const template = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID",
+        measurementId: "G-XXXXXXXXXX"
+      };
+      $('#firebaseConfigInput').value = JSON.stringify(template, null, 2);
+      toast('Template diisi. Ganti nilainya lalu klik Simpan.');
+    });
+
+    // Firestore Rules (role-based) templates
+    const FIRESTORE_RULES_ROLE_BASED = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Role admin disimpan di users/{uid}.role == 'admin'
+    function isAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Public settings (dibaca semua). Ditulis admin saja.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Products: read public, write admin only
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Carts: hanya pemilik yang boleh read/write
+    match /carts/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Users: user boleh baca/tulis dokumen dirinya (untuk profile basic).
+    // Role admin ditetapkan manual via Console / Cloud Function.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Customer boleh create profil sendiri; role harus customer (atau tidak diisi)
+      // Catatan: gunakan pengecekan sederhana agar kompatibel.
+      allow create: if isAdmin() || (
+        isOwner(uid)
+        && ( !('role' in request.resource.data) || request.resource.data.role == 'customer' )
+      );
+
+      // Customer boleh update profil sendiri tapi tidak boleh mengubah role
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // Orders:
+    // - Customer: create order miliknya (uid harus sama)
+    // - Customer: read order miliknya
+    // - Customer: update hanya untuk pembatalan saat status masih Menunggu Pembayaran
+    // - Admin: read/write semua
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      // Create: customer buat order untuk dirinya
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'Menunggu Pembayaran'
+        && request.resource.data.fee == 0;
+
+      // Update: admin bebas update; customer hanya boleh cancel
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'Menunggu Pembayaran'
+        && request.resource.data.status == 'Dibatalkan'
+        && request.resource.data.cancelReason is string
+        && request.resource.data.cancelReason.size() > 0
+        // Customer tidak boleh ubah nilai finansial/tracking
+        && request.resource.data.subtotal == resource.data.subtotal
+        && request.resource.data.fee == resource.data.fee
+        && request.resource.data.total == resource.data.total
+        && request.resource.data.tracking == resource.data.tracking
+      );
+
+      allow delete: if isAdmin();
+    }
+  }
+}`;
+
+    // Dev rules: lebih longgar untuk testing cepat (JANGAN untuk produksi)
+    const FIRESTORE_RULES_DEV = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}`;
+
+    function renderFirestoreRules() {
+      const pre = $('#firestoreRulesPre');
+      if (!pre) return;
+      pre.textContent = FIRESTORE_RULES_ROLE_BASED;
+
+      $('#btnCopyRules')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(FIRESTORE_RULES_ROLE_BASED);
+          toast('Rules (Role-based) disalin');
+        } catch {
+          toast('Gagal menyalin rules');
+        }
+      });
+
+      $('#btnCopyRulesLite')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(FIRESTORE_RULES_DEV);
+          toast('Rules (Dev) disalin');
+        } catch {
+          toast('Gagal menyalin rules');
+        }
+      });
+    }
+
+    // Render rules immediately (modal may be hidden; element exists in DOM)
+    renderFirestoreRules();
+
+    function doReload() {
+      try { toast('Reload...'); } catch {}
+      setTimeout(() => location.reload(), 250);
+    }
+
+    // Manual reload buttons
+    $('#btnReloadNow')?.addEventListener('click', doReload);
+    $('#btnReloadApp')?.addEventListener('click', doReload);
+    $('#btnHeaderReload')?.addEventListener('click', doReload);
+
+    // Header logout button
+    $('#btnHeaderLogout')?.addEventListener('click', async () => {
+      try {
+        await store.logout();
+        toast('Logout berhasil');
+        setView('home');
+      } catch (e) {
+        toast(e?.message || 'Gagal logout');
+      }
+    });
+
+    // ---------- Customer Auth (Phone+PIN, no OTP) ----------
+    // Implemented by creating a deterministic email from phone number and using Firebase Email/Password Auth.
+    // Local mode uses localStorage.
+
+    function setAuthBusy(busy, label='') {
+      // Customer buttons
+      const btnL = $('#btnLogin');
+      const btnR = $('#btnRegister');
+      // Admin buttons
+      const btnLA = $('#btnLoginAdmin');
+      const btnRA = $('#btnRegisterAdmin');
+
+      const all = [btnL, btnR, btnLA, btnRA].filter(Boolean);
+      all.forEach(b => {
+        b.disabled = !!busy;
+        b.classList.toggle('opacity-60', !!busy);
+        b.classList.toggle('pointer-events-none', !!busy);
+      });
+
+      if (busy) {
+        all.forEach(b => { if (!b.dataset._label) b.dataset._label = b.textContent; });
+        if (label) all.forEach(b => b.textContent = label);
+      } else {
+        all.forEach(b => { if (b.dataset._label) b.textContent = b.dataset._label; });
+      }
+    }
+
+    function setAuthTab(tab) {
+      authUi.tab = tab;
+      const isCustomer = tab === 'customer';
+      $('#authCustomerBox')?.classList.toggle('hidden', !isCustomer);
+      $('#authAdminBox')?.classList.toggle('hidden', isCustomer);
+
+      // Tab styles
+      const bC = $('#authTabCustomer');
+      const bA = $('#authTabAdmin');
+      if (bC && bA) {
+        bC.className = `authTab tap flex-1 py-2.5 rounded-2xl border ${isCustomer ? 'bg-white/10 border-white/10 text-sm' : 'bg-white/5 border-white/10 text-sm text-white/70'}`;
+        bA.className = `authTab tap flex-1 py-2.5 rounded-2xl border ${!isCustomer ? 'bg-white/10 border-white/10 text-sm' : 'bg-white/5 border-white/10 text-sm text-white/70'}`;
+      }
+
+      if (isCustomer) {
+        // Reset customer mode to login when switching tab/opening modal
+        authUi.customerMode = 'login';
+        const reg = $('#authCustomerRegFields');
+        reg?.classList.add('hidden');
+
+        // Update hint based on mode
+        const hint = $('#authCustomerHint');
+        if (hint) {
+          hint.textContent = store.mode === 'firebase'
+            ? 'Mode Firebase: customer login Nomor HP + PIN (tanpa OTP). PIN dipakai sebagai password (Email/Password) dengan email internal berbasis nomor HP. Firebase dipakai untuk realtime sync data toko.'
+            : 'Mode Local: customer login Nomor HP + PIN. Data customer disimpan di perangkat (demo).';
+        }
+
+        // Style buttons
+        const btnL = $('#btnLogin');
+        const btnR = $('#btnRegister');
+        if (btnL && btnR) {
+          btnL.className = 'tap py-2.5 rounded-2xl bg-white/10 border border-white/10 text-sm';
+          btnR.className = 'tap py-2.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70';
+          btnL.textContent = 'Masuk';
+          btnR.textContent = 'Daftar';
+        }
+
+        $('#authPhone')?.focus?.();
+      } else {
+        $('#authEmailAdmin')?.focus?.();
+      }
+    }
+
+    // Tabs click
+    $('#authTabCustomer')?.addEventListener('click', () => setAuthTab('customer'));
+    $('#authTabAdmin')?.addEventListener('click', () => setAuthTab('admin'));
+
+    // Customer (Nomor HP + PIN)
+    $('#btnLogin').addEventListener('click', async () => {
+      try {
+        setAuthError(null);
+        setAuthBusy(true, 'Memproses...');
+        await store.loginCustomerPhone($('#authPhone').value, $('#authPin').value);
+        closeModal();
+        toast('Login berhasil');
+      } catch (e) {
+        setAuthError(e);
+        toast(humanizeError(e));
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+
+    $('#btnRegister').addEventListener('click', async () => {
+      // First click: switch UI to register mode
+      if (authUi.customerMode !== 'register') {
+        authUi.customerMode = 'register';
+        $('#authCustomerRegFields')?.classList.remove('hidden');
+        const btnL = $('#btnLogin');
+        const btnR = $('#btnRegister');
+        if (btnL && btnR) {
+          btnL.className = 'tap py-2.5 rounded-2xl bg-white/5 border border-white/10 text-sm text-white/70';
+          btnR.className = 'tap py-2.5 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-400 text-slate-950 font-semibold text-sm';
+          btnR.textContent = 'Simpan & Daftar';
+        }
+        $('#authCustomerName')?.focus?.();
+        return;
+      }
+
+      // Register action
+      try {
+        setAuthError(null);
+        setAuthBusy(true, 'Memproses...');
+        await store.registerCustomerPhone(
+          $('#authPhone').value,
+          $('#authPin').value,
+          $('#authCustomerName').value,
+          $('#authCustomerAddress').value
+        );
+        closeModal();
+        toast('Registrasi berhasil');
+      } catch (e) {
+        setAuthError(e);
+        toast(humanizeError(e));
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+
+    // Admin (Email/Password)
+    $('#btnLoginAdmin')?.addEventListener('click', async () => {
+      try {
+        setAuthError(null);
+        setAuthBusy(true, 'Memproses...');
+        await store.loginAdminEmail($('#authEmailAdmin').value, $('#authPassAdmin').value);
+        closeModal();
+        toast('Login berhasil');
+        if (store.state.user?.role === 'admin') setView('admin');
+      } catch (e) {
+        setAuthError(e);
+        toast(humanizeError(e));
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+
+    $('#btnRegisterAdmin')?.addEventListener('click', async () => {
+      try {
+        setAuthError(null);
+        setAuthBusy(true, 'Memproses...');
+        await store.registerAdminEmail($('#authEmailAdmin').value, $('#authPassAdmin').value);
+        closeModal();
+        toast('Registrasi berhasil');
+      } catch (e) {
+        setAuthError(e);
+        toast(humanizeError(e));
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+
+    // Quick admin login (Local demo only)
+    $('#btnLoginAdminDemo')?.addEventListener('click', async () => {
+      try {
+        if (store.mode !== 'local') {
+          toast('Login admin demo hanya tersedia di mode Local');
+          return;
+        }
+        // Switch to Admin tab and fill demo credential
+        setAuthTab('admin');
+        $('#authEmailAdmin').value = 'admin@varsha.local';
+        $('#authPassAdmin').value = 'admin123';
+        setAuthError(null);
+        setAuthBusy(true, 'Memproses...');
+        await store.loginAdminEmail('admin@varsha.local', 'admin123');
+        closeModal();
+        toast('Login admin berhasil');
+        setView('admin');
+      } catch (e) {
+        setAuthError(e);
+        toast(humanizeError(e));
+      } finally {
+        setAuthBusy(false);
+      }
+    });
+
+    $('#searchInput').addEventListener('input', debounce((e) => {
+      ui.search = e.target.value;
+      renderProducts();
+    }, 120));
+
+    $('#btnClearSearch').addEventListener('click', () => {
+      ui.search = '';
+      $('#searchInput').value = '';
+      renderProducts();
+    });
+
+    $('#sortSelect').addEventListener('change', (e) => {
+      ui.sort = e.target.value;
+      renderProducts();
+    });
+
+    $('#orderFilter').addEventListener('change', (e) => {
+      ui.orderFilter = e.target.value;
+      renderOrders();
+    });
+
+    $('#btnClearCart').addEventListener('click', async () => {
+      try { await clearCart(); toast('Keranjang dikosongkan'); } catch (e) { toast(e.message || 'Gagal'); }
+    });
+
+    $('#btnCheckout').addEventListener('click', () => {
+      const u = store.state.user;
+      if (!u) { openModal('authModal'); return; }
+      const { lines } = cartTotals();
+      if (lines.length === 0) { toast('Keranjang masih kosong'); return; }
+      $('#shipName').value = u.name || '';
+      $('#shipAddress').value = u.address || '';
+      $('#orderNote').value = '';
+      openModal('checkoutModal');
+    });
+
+    $('#btnPlaceOrder').addEventListener('click', async () => {
+      const u = store.state.user;
+      if (!u) { toast('Login dibutuhkan'); return; }
+      const shipName = $('#shipName').value.trim();
+      const shipAddr = $('#shipAddress').value.trim();
+      const note = $('#orderNote').value.trim();
+      if (!shipName || !shipAddr) { toast('Nama & alamat wajib'); return; }
+
+      const { lines, subtotal } = cartTotals();
+      if (lines.length === 0) { toast('Keranjang kosong'); return; }
+
+      const items = lines.map(({ product, qty }) => ({
+        id: product.id,
+        name: product.name,
+        basePrice: num(product.price),
+        promoPrice: num(product.promoPrice),
+        price: effectivePrice(product),
+        qty: num(qty),
+        image: product.image,
+        category: product.category || 'Lainnya'
+      }));
+
+      const code = 'VS' + String(Date.now()).slice(-8);
+      const status = 'Menunggu Pembayaran';
+      const events = [{ status, at: now(), note: 'Pesanan dibuat' }];
+      const shippingFee = 0;
+      const order = {
+        uid: u.uid,
+        code,
+        status,
+        events,
+        tracking: '',
+        subtotal,
+        fee: shippingFee,
+        total: subtotal + shippingFee,
+        items,
+        shipping: { name: shipName, address: shipAddr },
+        note,
+        customer: { email: u.email, name: u.name },
+        cancelReason: '',
+      };
+      try {
+        await store.createOrder(order);
+        await clearCart();
+        closeModal();
+        toast('Pesanan dibuat');
+        setView('orders');
+      } catch (e) {
+        toast(e.message || 'Gagal membuat pesanan');
+      }
+    });
+
+    $('#btnConfirmCancel').addEventListener('click', async () => {
+      const id = ui.pendingCancelOrderId;
+      if (!id) return;
+      const reason = $('#cancelReason').value.trim();
+      if (!reason) { toast('Alasan wajib diisi'); return; }
+      const order = (store.state.orders || []).find(o => o.id === id);
+      if (!order) { toast('Order tidak ditemukan'); return; }
+      if (!canCancel(order)) { toast('Tidak bisa dibatalkan'); return; }
+
+      const events = Array.isArray(order.events) ? [...order.events] : [];
+      if (!events.some(e => e.status === 'Dibatalkan')) events.push({ status: 'Dibatalkan', at: now(), note: 'Dibatalkan oleh customer' });
+
+      try {
+        await store.updateOrder(id, { status: 'Dibatalkan', cancelReason: reason, events });
+        closeModal();
+        toast('Pesanan dibatalkan');
+      } catch (e) {
+        toast(e.message || 'Gagal membatalkan');
+      } finally {
+        ui.pendingCancelOrderId = null;
+      }
+    });
+
+    $('#btnRefresh').addEventListener('click', () => {
+      if (store.mode === 'local') store.pullLocal();
+      else toast('Firebase realtime aktif');
+    });
+
+    // Admin
+    $('#btnAdmin').addEventListener('click', () => setView('admin'));
+    $('#btnAdminClose').addEventListener('click', () => setView('home'));
+
+    $$('.adminTab').forEach(b => b.addEventListener('click', () => setAdminTab(b.dataset.adminTab)));
+
+    $('#adminProductSearch').addEventListener('input', debounce(renderAdminProducts, 120));
+
+    $('#adminOrderFilter').addEventListener('change', renderAdminOrders);
+
+    $('#btnNewProduct').addEventListener('click', () => openProductModal(null));
+
+    $('#btnSaveProduct').addEventListener('click', async () => {
+      const prod = {
+        id: $('#prodId').value.trim() || null,
+        name: $('#prodName').value.trim(),
+        category: $('#prodCategory').value.trim() || 'Lainnya',
+        price: num($('#prodPrice').value),
+        promoPrice: num($('#prodPromoPrice').value),
+        stock: num($('#prodStock').value),
+        active: $('#prodActive').value === 'true',
+        image: $('#prodImage').value.trim(),
+        description: $('#prodDesc').value.trim(),
+      };
+      if (!prod.name) { toast('Nama produk wajib'); return; }
+      try {
+        await store.upsertProduct(prod);
+        closeModal();
+        toast('Produk disimpan');
+      } catch (e) {
+        toast(e.message || 'Gagal simpan produk');
+      }
+    });
+
+    $('#btnDeleteProduct').addEventListener('click', async () => {
+      const id = $('#prodId').value.trim();
+      if (!id) return;
+      if (!confirm('Hapus produk ini?')) return;
+      try {
+        await store.deleteProduct(id);
+        closeModal();
+        toast('Produk dihapus');
+      } catch (e) {
+        toast(e.message || 'Gagal hapus produk');
+      }
+    });
+
+    $('#btnBulkUpload').addEventListener('click', () => openModal('bulkModal'));
+
+    $('#btnDownloadTemplate').addEventListener('click', () => {
+      const rows = [{
+        id: 'p_contoh_1',
+        name: 'Contoh Produk',
+        category: 'Fruits',
+        price: '42000',
+        promoPrice: '39000',
+        image: 'https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=800&q=60',
+        description: 'Deskripsi produk',
+        stock: '10',
+        active: 'true'
+      }];
+      const csv = toCsv(rows);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'varsha_products_template.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('#btnRunBulk').addEventListener('click', async () => {
+      const file = $('#bulkFile').files?.[0] || null;
+      const jsonText = $('#bulkJson').value.trim();
+      let rows = [];
+
+      try {
+        if (file) {
+          const text = await file.text();
+          const parsed = parseCsv(text);
+          rows = parsed.map(r => ({
+            id: r.id || null,
+            name: r.name,
+            category: r.category,
+            price: num(r.price),
+            promoPrice: num(r.promoPrice ?? r.promo_price ?? 0),
+            image: r.image,
+            description: r.description,
+            stock: num(r.stock),
+            active: (r.active ?? 'true').toString().toLowerCase() !== 'false',
+          }));
+        } else if (jsonText) {
+          const parsed = safeJsonParse(jsonText, null);
+          if (!Array.isArray(parsed)) throw new Error('JSON harus berupa array');
+          rows = parsed;
+        } else {
+          throw new Error('Pilih file CSV atau paste JSON');
+        }
+
+        let ok = 0;
+        for (const r of rows) {
+          if (!r?.name) continue;
+          await store.upsertProduct({
+            id: r.id || null,
+            name: String(r.name||'').trim(),
+            category: String(r.category||'').trim() || 'Lainnya',
+            price: num(r.price),
+            promoPrice: num(r.promoPrice),
+            stock: num(r.stock),
+            active: Boolean(r.active !== false),
+            image: String(r.image||'').trim(),
+            description: String(r.description||'').trim(),
+          });
+          ok++;
+        }
+        toast(`Bulk upload selesai: ${ok} produk`);
+        closeModal();
+      } catch (e) {
+        toast(e.message || 'Bulk upload gagal');
+      }
+    });
+
+    $('#btnSaveHero').addEventListener('click', async () => {
+      const s = structuredClone(store.state.settings || seedSettings);
+      s.hero = {
+        image: $('#heroImageInput').value.trim(),
+        badge: $('#heroBadgeInput').value.trim(),
+        title: $('#heroTitleInput').value.trim(),
+        subtitle: $('#heroSubtitleInput').value.trim(),
+        cta: $('#heroCtaInput').value.trim(),
+      };
+      try { await store.saveSettings(s); toast('Banner disimpan'); } catch (e) { toast(e.message || 'Gagal'); }
+    });
+
+    // Bank editor actions
+    $('#btnAddBankRow')?.addEventListener('click', () => {
+      const wrap = $('#bankEditor');
+      if (!wrap) return;
+      const row = document.createElement('div');
+      row.className = 'rounded-2xl bg-white/5 border border-white/10 p-3';
+      row.innerHTML = `
+        <div class="grid grid-cols-1 gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-white/60">Bank</label>
+              <input class="inpBank mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="BCA" value="" />
+            </div>
+            <div>
+              <label class="text-[11px] text-white/60">No Rek</label>
+              <input class="inpNumber mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="1234567890" value="" />
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] text-white/60">Atas Nama</label>
+            <input class="inpName mt-1 w-full text-sm bg-white/5 border border-white/10 rounded-2xl px-3 py-2" placeholder="Nama pemilik" value="" />
+          </div>
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] text-white/45">Format tersimpan: { bank, name, number }</p>
+            <button class="btnRemoveBank tap text-[11px] px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">Hapus</button>
+          </div>
+        </div>
+      `;
+      row.querySelector('.btnRemoveBank').addEventListener('click', () => {
+        row.remove();
+        if (!$('#bankEditor')?.children?.length) renderBankEditor([{ bank: '', name: '', number: '' }]);
+      });
+      wrap.appendChild(row);
+      row.querySelector('input')?.focus?.();
+    });
+
+    $('#btnImportBanksJson')?.addEventListener('click', () => {
+      const raw = ($('#storeBanksJsonImport')?.value || '').trim();
+      if (!raw) { toast('Tempel JSON dulu'); return; }
+      const parsed = safeJsonParse(raw, null);
+      if (!Array.isArray(parsed)) { toast('Format JSON harus array'); return; }
+      const banks = parsed.map(b => ({
+        bank: String(b?.bank || '').trim(),
+        name: String(b?.name || '').trim(),
+        number: String(b?.number || '').trim(),
+      }));
+      renderBankEditor(banks);
+      toast('Import rekening berhasil');
+    });
+
+    $('#btnSaveStore').addEventListener('click', async () => {
+      const s = structuredClone(store.state.settings || seedSettings);
+      s.logo = $('#storeLogoInput').value.trim();
+      s.storeName = $('#storeNameInput').value.trim();
+      s.tagline = $('#storeTaglineInput').value.trim();
+      s.runningText = $('#storeRunningTextInput').value.trim();
+      s.description = $('#storeDescInput').value.trim();
+      s.address = $('#storeAddressInput').value.trim();
+      s.hours = $('#storeHoursInput').value.trim();
+      s.whatsapp = waNormalizeLocal($('#storeWaInput').value.trim());
+      s.socials = {
+        instagram: $('#storeIgInput').value.trim(),
+        tiktok: $('#storeTtInput').value.trim(),
+        website: $('#storeWebInput').value.trim(),
+      };
+      s.banks = readBanksFromEditor();
+      try { await store.saveSettings(s); toast('Profil toko disimpan'); } catch (e) { toast(e.message || 'Gagal'); }
+    });
+
+    $('#btnExportProducts').addEventListener('click', () => {
+      try {
+        const rows = (store.state.products || []).map(p => ({
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          price: num(p.price),
+          promoPrice: num(p.promoPrice),
+          effectivePrice: effectivePrice(p),
+          stock: num(p.stock),
+          active: p.active !== false,
+          image: p.image,
+          description: p.description,
+          updatedAt: p.updatedAt?.seconds ? new Date(p.updatedAt.seconds*1000).toISOString() : (p.updatedAt || ''),
+        }));
+        exportXlsx(rows, 'varsha_products.xlsx', 'Products');
+      } catch (e) { toast('Gagal export'); }
+    });
+
+    $('#btnExportOrders').addEventListener('click', () => {
+      try {
+        const rows = (store.state.orders || []).map(o => ({
+          id: o.id,
+          code: o.code,
+          status: o.status,
+          tracking: o.tracking || '',
+          uid: o.uid,
+          customerEmail: o.customer?.email || o.email || '',
+          customerName: o.customer?.name || '',
+          subtotal: num(o.subtotal),
+          shippingFee: num(o.fee),
+          total: num(o.total) || (num(o.subtotal) + num(o.fee)),
+          itemsCount: (o.items||[]).reduce((s,it)=>s+num(it.qty),0),
+          cancelReason: o.cancelReason || '',
+          createdAt: o.createdAt?.seconds ? new Date(o.createdAt.seconds*1000).toISOString() : (o.createdAt || ''),
+          updatedAt: o.updatedAt?.seconds ? new Date(o.updatedAt.seconds*1000).toISOString() : (o.updatedAt || ''),
+          shipName: o.shipping?.name || '',
+          shipAddress: o.shipping?.address || '',
+        }));
+        exportXlsx(rows, 'varsha_orders.xlsx', 'Orders');
+      } catch (e) { toast('Gagal export'); }
+    });
+
+    function exportXlsx(rows, filename, sheetName='Sheet1') {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      XLSX.writeFile(wb, filename);
+      toast('Export berhasil');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!$('#modalBackdrop').classList.contains('hidden')) closeModal();
+      }
+
+      // UX: Enter in auth modal
+      if (e.key === 'Enter') {
+        const back = $('#modalBackdrop');
+        if (!back.classList.contains('hidden') && !$('#authModal')?.classList.contains('hidden')) {
+          // Customer vs Admin behavior
+          if (authUi.tab === 'customer') {
+            if (authUi.customerMode === 'register') $('#btnRegister')?.click();
+            else $('#btnLogin')?.click();
+          } else {
+            // Admin: default login
+            const active = document.activeElement;
+            if (active?.id === 'btnRegisterAdmin') $('#btnRegisterAdmin')?.click();
+            else $('#btnLoginAdmin')?.click();
+          }
+        }
+      }
+    });
+
+    await store.init();
+    setView('home');
+
+    if (store.state.user?.role === 'admin') {
+      $('#btnOpenSettings').classList.remove('hidden');
+    }
+
+    renderAll();
+
+    if (store.mode === 'firebase') {
+      toast('Firebase mode aktif: realtime sync');
+    }
+
+  </script>
+</body>
+</html>
